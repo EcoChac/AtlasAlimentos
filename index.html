@@ -1,0 +1,1450 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atlas de Orígenes Alimentarios del Mundo</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --parch:#f2e8d0;--parch2:#dac99e;--ink:#1e1208;
+  --terra:#b84a00;--terra2:#e8814a;--terra3:#f4c99a;
+  --forest:#1e4d2b;--gold:#7a5c10;--gold2:#c89e40;
+  --ocean:#0b2d3d;--cream:#fdf5e6;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{font-family:'Lora',Georgia,serif;background:var(--ocean);color:var(--ink);min-height:100vh;
+  /* Ensure emoji render properly */
+  font-family:'Lora','Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',Georgia,serif;}
+
+/* ── HEADER ── */
+header{background:linear-gradient(135deg,#0b1c15,#1a3028 40%,#0b2d3d);color:var(--parch);padding:1.6rem 1.5rem 1.2rem;text-align:center;border-bottom:3px solid var(--gold2);position:relative;overflow:hidden;}
+header::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(200,158,64,.08),transparent 70%);}
+.h-tag{font-size:.65rem;letter-spacing:.3em;text-transform:uppercase;color:var(--gold2);margin-bottom:.3rem;}
+h1{font-family:'Playfair Display',serif;font-size:clamp(1.4rem,4vw,2.5rem);font-style:italic;line-height:1.2;background:linear-gradient(90deg,var(--parch),var(--gold2) 55%,var(--parch));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.h-desc{margin:.45rem auto 0;max-width:540px;font-size:.78rem;color:var(--parch2);line-height:1.7;opacity:.85;}
+.h-cite{margin-top:.3rem;font-size:.6rem;color:var(--parch2);opacity:.42;font-style:italic;}
+.h-hint{display:inline-block;margin-top:.5rem;background:rgba(200,130,50,.15);border:1px solid rgba(200,130,50,.3);color:var(--terra3);font-size:.68rem;padding:.22rem .75rem;border-radius:20px;}
+
+/* ── MAP WRAPPER ── */
+.map-wrap{display:flex;gap:1rem;padding:1rem 1rem .5rem;align-items:flex-start;flex-wrap:wrap;}
+.map-box{flex:1;min-width:300px;position:relative;background:linear-gradient(160deg,#1a5f7a,#0e3d55);border-radius:10px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.08);}
+.map-foot{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,.5));padding:.9rem .75rem .35rem;font-size:.6rem;color:rgba(255,255,255,.45);text-align:center;pointer-events:none;}
+#wMap{width:100%;height:auto;display:block;}
+
+/* land & water */
+.land{fill:#c8b48a;stroke:#9a8060;stroke-width:.3;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3));}
+.grid-line{stroke:rgba(255,255,255,.06);stroke-width:.5;}
+
+/* interactive zones & pins */
+.rzone{opacity:.5;cursor:pointer;transition:opacity .22s,filter .22s;}
+.rzone:hover{opacity:.78;filter:brightness(1.15);}
+.rzone.on{opacity:.88;filter:brightness(1.2);}
+.rpin{cursor:pointer;}
+.rpin circle{filter:drop-shadow(0 1px 3px rgba(0,0,0,.55));}
+.rpin:hover circle,.rpin.on circle{r:9!important;filter:brightness(1.2) drop-shadow(0 0 5px currentColor);}
+.rpin text{font-size:4.5px;fill:#fff;text-anchor:middle;dominant-baseline:middle;pointer-events:none;font-weight:700;letter-spacing:.5px;}
+.mpin circle{r:12!important;animation:pulse 2s infinite;}
+.mpin text{font-size:5.5px!important;}
+@keyframes pulse{0%,100%{filter:drop-shadow(0 0 4px rgba(200,80,0,.9));}50%{filter:drop-shadow(0 0 12px rgba(230,100,0,1));}}
+
+/* ── SIDEBAR ── */
+.rlist{width:200px;flex-shrink:0;}
+.rlist-h{font-family:'Playfair Display',serif;color:var(--parch);font-size:.86rem;margin-bottom:.5rem;border-bottom:1px solid rgba(255,255,255,.18);padding-bottom:.35rem;}
+.rbtn{display:flex;align-items:center;gap:.42rem;width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:var(--parch);padding:.33rem .52rem;margin-bottom:.24rem;border-radius:6px;cursor:pointer;text-align:left;font-family:'Lora',serif;font-size:.7rem;transition:background .2s,transform .15s;}
+.rbtn:hover{background:rgba(255,255,255,.15);transform:translateX(2px);}
+.rbtn.on{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.35);font-weight:600;}
+.rbtn.feat{background:rgba(200,80,0,.2);border-color:rgba(200,120,50,.4);color:var(--terra2);}
+.rbtn.feat.on{background:rgba(200,80,0,.35);}
+.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+
+/* ── DETAIL PANEL ── */
+#dp{margin:0 1rem 1rem;background:var(--cream);border-radius:10px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.4);display:none;}
+#dp.vis{display:block;animation:revD .28s ease;}
+@keyframes revD{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:translateY(0);}}
+.dp-hdr{display:flex;align-items:center;gap:.85rem;padding:1rem 1.3rem .85rem;}
+.dp-icon{font-size:2.4rem;flex-shrink:0;font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',serif;}
+.dp-title{font-family:'Playfair Display',serif;font-size:1.25rem;}
+.dp-en{font-size:.72rem;color:#777;font-style:italic;}
+.dp-body{padding:0 1.3rem 1.2rem;}
+.dp-lbl{font-size:.62rem;text-transform:uppercase;letter-spacing:.18em;color:#999;margin-bottom:.42rem;}
+.cw{display:flex;flex-wrap:wrap;gap:.28rem;margin-bottom:.85rem;}
+.chip{background:rgba(0,0,0,.05);border:1px solid rgba(0,0,0,.08);border-radius:20px;padding:.18rem .55rem;font-size:.73rem;display:flex;align-items:center;gap:.25rem;cursor:pointer;transition:background .15s,transform .15s;}
+.chip:hover{background:rgba(0,0,0,.12);transform:scale(1.04);}
+.chip.hd{border-color:rgba(180,90,0,.3);background:rgba(200,130,50,.07);}
+.chip.hd:hover{background:rgba(200,130,50,.2);}
+.ce{font-size:.92rem;font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',serif;}
+.cn{font-weight:600;}
+.cs{color:#888;font-style:italic;font-size:.63rem;}
+.fact-r{background:linear-gradient(135deg,#fff8ee,#fef0d7);border-left:4px solid var(--terra);padding:.68rem .92rem;border-radius:0 8px 8px 0;font-size:.78rem;line-height:1.75;color:#3a2010;}
+.meso-go{display:inline-block;margin-top:.75rem;background:var(--terra);color:#fff;padding:.35rem .9rem;border-radius:20px;font-size:.73rem;text-decoration:none;transition:background .2s,transform .15s;}
+.meso-go:hover{background:#903800;transform:translateX(3px);}
+
+/* ── MODAL ── */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:9999;display:flex;align-items:center;justify-content:center;padding:1rem;opacity:0;pointer-events:none;transition:opacity .22s;}
+.modal-bg.vis{opacity:1;pointer-events:all;}
+.modal{background:var(--cream);border-radius:12px;max-width:600px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.6);animation:mIn .28s ease;}
+@keyframes mIn{from{transform:scale(.95);opacity:0;}to{transform:scale(1);opacity:1;}}
+.m-hdr{padding:1.1rem 1.3rem .9rem;border-bottom:1px solid rgba(0,0,0,.08);position:sticky;top:0;background:var(--cream);z-index:1;display:flex;align-items:flex-start;gap:.85rem;}
+.m-icon{font-size:2.8rem;flex-shrink:0;font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',serif;}
+.m-info{flex:1;}
+.m-name{font-family:'Playfair Display',serif;font-size:1.4rem;line-height:1.2;}
+.m-sci{font-style:italic;color:#888;font-size:.75rem;margin-bottom:.14rem;}
+.m-region{display:inline-block;font-size:.62rem;padding:.13rem .52rem;border-radius:10px;color:#fff;margin-bottom:.18rem;}
+.m-prep{font-size:.67rem;color:#999;}
+.m-close{background:none;border:none;font-size:1.35rem;cursor:pointer;color:#999;padding:.18rem;margin-left:.4rem;flex-shrink:0;line-height:1;transition:color .2s;}
+.m-close:hover{color:var(--ink);}
+.m-body{padding:1rem 1.3rem 1.3rem;}
+.m-sec{margin-bottom:1.2rem;}
+.m-sec-ttl{font-family:'Playfair Display',serif;font-size:.92rem;margin-bottom:.7rem;padding-bottom:.32rem;border-bottom:2px solid;display:flex;align-items:center;gap:.38rem;}
+.macro-grid{display:grid;gap:.42rem;}
+.macro-row{display:flex;align-items:center;gap:.55rem;}
+.macro-lbl{width:130px;font-size:.72rem;color:#555;flex-shrink:0;}
+.macro-lbl b{color:var(--ink);font-weight:600;}
+.macro-track{flex:1;height:8px;background:rgba(0,0,0,.08);border-radius:4px;overflow:hidden;}
+.macro-fill{height:100%;border-radius:4px;transition:width .7s ease;}
+.macro-val{width:68px;text-align:right;font-size:.7rem;color:#444;flex-shrink:0;}
+.macro-dv{width:36px;text-align:right;font-size:.66rem;font-weight:600;flex-shrink:0;}
+.sub .macro-lbl{font-size:.68rem;color:#888;padding-left:.8rem;}
+.micro-tbl{width:100%;border-collapse:collapse;}
+.micro-tbl tr{border-bottom:1px solid rgba(0,0,0,.05);}
+.micro-tbl td{padding:.3rem .18rem;font-size:.71rem;}
+.mic-name{color:#555;width:52%;}
+.mic-val{color:#333;font-weight:600;width:25%;}
+.mic-dv-cell{width:23%;text-align:right;}
+.dv-pill{display:inline-block;font-size:.58rem;padding:.1rem .42rem;border-radius:10px;font-weight:700;}
+.dv0{color:#bbb;} .dv1{background:rgba(245,158,11,.15);color:#b45309;}
+.dv2{background:rgba(22,163,74,.15);color:#166534;} .dv3{background:rgba(5,150,105,.2);color:#065f46;}
+.mic-bar-wrap{width:45px;display:inline-block;vertical-align:middle;height:4px;background:rgba(0,0,0,.08);border-radius:2px;overflow:hidden;margin-right:.28rem;}
+.mic-bar{height:100%;border-radius:2px;}
+.note-box{background:linear-gradient(135deg,#fffdf5,#fff8e8);border-left:4px solid var(--terra);padding:.75rem .95rem;border-radius:0 8px 8px 0;font-size:.78rem;line-height:1.75;color:#3a2010;}
+.use-tag{background:rgba(94,54,18,.1);border:1px solid rgba(94,54,18,.15);color:#5e3612;padding:.18rem .55rem;border-radius:20px;font-size:.7rem;}
+.no-nutri{color:#aaa;font-style:italic;font-size:.8rem;padding:.4rem 0;}
+
+/* ── REGIONAL SECTIONS ── */
+.all-regions{background:var(--ink);}
+.reg-section{padding:2rem 1.4rem 1.8rem;border-bottom:1px solid rgba(255,255,255,.07);}
+.reg-section:last-child{border-bottom:none;}
+.reg-hdr{display:flex;align-items:center;gap:1rem;margin-bottom:1rem;}
+.reg-stripe{width:6px;height:56px;border-radius:3px;flex-shrink:0;}
+.reg-hdr-text h2{font-family:'Playfair Display',serif;color:var(--parch);font-size:1.2rem;font-style:italic;line-height:1.2;}
+.reg-hdr-text .reg-en{font-size:.68rem;color:var(--parch2);opacity:.6;font-style:italic;}
+.reg-hdr-text .reg-en2{font-size:.62rem;color:var(--parch2);opacity:.45;}
+.reg-desc{font-size:.78rem;color:var(--parch2);opacity:.82;line-height:1.85;margin-bottom:1.1rem;max-width:760px;}
+.reg-crops-grid{display:flex;flex-wrap:wrap;gap:.35rem;}
+.reg-chip{display:flex;align-items:center;gap:.28rem;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:.22rem .6rem;cursor:pointer;transition:background .15s,transform .15s;}
+.reg-chip:hover{background:rgba(255,255,255,.15);transform:scale(1.04);}
+.reg-chip.hd{border-color:rgba(200,130,50,.4);background:rgba(200,130,50,.1);}
+.reg-chip.hd:hover{background:rgba(200,130,50,.25);}
+.reg-chip .rc-e{font-size:.95rem;font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',serif;}
+.reg-chip .rc-n{font-size:.73rem;color:var(--parch);font-weight:600;}
+.reg-chip .rc-data-icon{font-size:.6rem;color:var(--gold2);margin-left:.18rem;}
+
+/* ── MESOAMERICA FEATURED ── */
+.meso-feat{background:linear-gradient(180deg,#0f1a0f,#0f1e14)!important;padding:2.2rem 1.4rem!important;border-bottom:3px solid rgba(200,80,0,.4)!important;}
+.meso-feat .reg-hdr{display:block;text-align:center;margin-bottom:1.4rem;}
+.meso-tag-pill{display:inline-block;background:var(--terra);color:#fff;font-size:.62rem;letter-spacing:.22em;text-transform:uppercase;padding:.26rem .72rem;border-radius:20px;margin-bottom:.6rem;}
+.meso-feat .reg-hdr h2{font-size:clamp(1.3rem,3vw,1.9rem);color:var(--parch);}
+.meso-feat .reg-desc{margin:0 auto 1rem;text-align:center;}
+.milpa-box{background:rgba(46,90,40,.25);border:1px solid rgba(74,154,101,.3);border-radius:10px;padding:1rem 1.3rem;margin-bottom:1.5rem;display:flex;gap:1rem;align-items:flex-start;flex-wrap:wrap;}
+.milpa-ico{font-size:1.9rem;line-height:1.85;font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',serif;}
+.milpa-txt h3{font-family:'Playfair Display',serif;color:var(--parch);font-size:.92rem;margin-bottom:.26rem;}
+.milpa-txt p{font-size:.76rem;color:var(--parch2);opacity:.82;line-height:1.75;}
+.ngrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:.85rem;}
+.ncard{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:10px;overflow:hidden;transition:transform .2s,box-shadow .2s,border-color .2s;cursor:pointer;}
+.ncard:hover{transform:translateY(-3px);box-shadow:0 10px 28px rgba(0,0,0,.4);border-color:rgba(200,130,50,.4);}
+.ncard-top{padding:.85rem .85rem .38rem;display:flex;align-items:center;gap:.65rem;}
+.ncard-ico{font-size:2.2rem;flex-shrink:0;font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',serif;}
+.ncard-nm h4{font-family:'Playfair Display',serif;color:var(--parch);font-size:.9rem;}
+.nsc{font-style:italic;font-size:.62rem;color:var(--parch2);opacity:.5;}
+.ncard-body{padding:0 .85rem .85rem;}
+.ncard-per{font-size:.58rem;color:var(--parch2);opacity:.4;margin-bottom:.38rem;text-transform:uppercase;letter-spacing:.07em;}
+.nb-row{display:flex;align-items:center;gap:.35rem;margin-bottom:.26rem;}
+.nb-lbl{width:86px;font-size:.64rem;color:var(--parch2);opacity:.82;flex-shrink:0;}
+.nb-trk{flex:1;height:5px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden;}
+.nb-fill{height:100%;border-radius:3px;}
+.nb-val{width:42px;text-align:right;font-size:.62rem;color:var(--gold2);font-weight:600;flex-shrink:0;}
+.nbadges{display:flex;flex-wrap:wrap;gap:.22rem;margin-top:.45rem;}
+.nb-badge{font-size:.56rem;padding:.1rem .42rem;border-radius:10px;background:rgba(200,130,50,.15);border:1px solid rgba(200,130,50,.25);color:var(--gold2);}
+.ncard-note{margin-top:.48rem;padding-top:.48rem;border-top:1px solid rgba(255,255,255,.07);font-size:.65rem;color:var(--parch2);opacity:.62;line-height:1.6;font-style:italic;}
+.click-h{font-size:.59rem;color:rgba(200,130,50,.55);margin-top:.35rem;}
+
+/* ── FOOTER ── */
+footer{background:#070f0c;color:rgba(255,255,255,.3);text-align:center;padding:1rem;font-size:.61rem;line-height:1.9;}
+
+/* ── RESPONSIVE ── */
+@media(max-width:640px){.map-wrap{flex-direction:column;}.rlist{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:.22rem;}.rlist-h{grid-column:1/-1;}}
+
+/* Fix emoji font everywhere */
+.chip .ce, .ncard-ico, .m-icon, .dp-icon, .milpa-ico, .reg-chip .rc-e {
+  font-family: 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',EmojiOne,sans-serif;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="h-tag">🌎 Recurso Educativo · Gastronomía · Ciencias Naturales · Cultura</div>
+  <h1>Atlas de Orígenes Alimentarios del Mundo</h1>
+  <p class="h-desc">Explora de qué regiones provienen los alimentos que consumimos a diario. Haz clic en el mapa o la lista lateral, luego en cualquier cultivo para ver su ficha nutricional completa.</p>
+  <p class="h-cite">Khoury et al. (2016) · Proc. R. Soc. B 283: 20160792 · Red de Guardianes de Semillas / MISEREOR · USDA FoodData Central</p>
+  <div class="h-hint">💡 Cultivos con ícono 📊 tienen ficha nutricional completa con macros, vitaminas y minerales</div>
+</header>
+
+<!-- MAP + SIDEBAR -->
+<div class="map-wrap">
+  <div class="map-box">
+    <svg id="wMap" viewBox="0 0 900 450" xmlns="http://www.w3.org/2000/svg">
+      <!-- Projection: x=(lon+180)*2.5, y=(90-lat)*2.5 -->
+      <defs>
+        <linearGradient id="og" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" style="stop-color:#1e6e84"/>
+          <stop offset="100%" style="stop-color:#0a3048"/>
+        </linearGradient>
+        <filter id="ls"><feDropShadow dx="0" dy="1" stdDeviation="1.5" flood-color="rgba(0,0,0,.35)"/></filter>
+      </defs>
+      <rect width="900" height="450" fill="url(#og)"/>
+
+      <!-- Grid lines -->
+      <line class="grid-line" x1="0" y1="50" x2="900" y2="50"/>
+      <line class="grid-line" x1="0" y1="115" x2="900" y2="115"/>
+      <line class="grid-line" x1="0" y1="175" x2="900" y2="175"/>
+      <line class="grid-line" x1="0" y1="250" x2="900" y2="250"/>
+      <line class="grid-line" x1="0" y1="325" x2="900" y2="325"/>
+      <line class="grid-line" x1="225" y1="0" x2="225" y2="450"/>
+      <line class="grid-line" x1="450" y1="0" x2="450" y2="450"/>
+      <line class="grid-line" x1="675" y1="0" x2="675" y2="450"/>
+
+      <!-- ═══ LANDMASSES ═══ -->
+
+      <!-- GREENLAND -->
+      <path class="land" filter="url(#ls)" d="M268,22 C282,14 300,10 322,8 C348,6 370,8 388,18 C402,26 406,38 398,50 C388,62 372,72 350,78 C334,82 318,80 306,70 C292,58 278,46 268,34 Z"/>
+
+      <!-- ICELAND -->
+      <path class="land" d="M368,58 C376,50 390,48 406,52 C418,56 420,66 412,72 C400,78 382,76 372,68 Z"/>
+
+      <!-- BRITISH ISLES (England+Scotland) -->
+      <path class="land" d="M440,90 C444,84 450,82 456,86 C460,90 460,100 456,110 C452,120 446,126 440,122 C434,116 436,98 440,90 Z"/>
+      <!-- Ireland -->
+      <path class="land" d="M428,100 C432,96 438,96 440,102 C442,110 436,116 430,114 C424,112 424,104 428,100 Z"/>
+
+      <!-- NORTH + CENTRAL AMERICA (single CW outline) -->
+      <!-- lon=-168,lat=54 => 30,90; lon=-162,lat=70 => 45,50; lon=-141,lat=70 => 97,50 -->
+      <!-- Arctic: (-125,73)=>137,43; (-90,80)=>225,25; (-65,63)=>287,68; (-55,52)=>312,95 -->
+      <!-- E coast: (-53,47)=>317,107; (-60,44)=>300,115; (-72,42)=>270,120; (-76,35)=>260,138 -->
+      <!-- Florida: (-80,25)=>250,162; Tampa:(-82,27)=>245,157; Gulf:(-88,30)=>230,150 -->
+      <!-- Texas:(-97,26)=>207,160; Mexico:(-97,20)=>207,175; (-92,18)=>220,180 -->
+      <!-- Yucatan:(-87,21)=>232,172; (-87,16)=>232,185; CA:(-84,14)=>240,190 -->
+      <!-- Panama:(-79,9)=>252,202; Pacific back: (-84,10)=>240,200; (-91,14)=>222,190 -->
+      <!-- Mexico Pac:(-95,16)=>212,185; (-107,21)=>182,172; (-110,23)=>175,167 -->
+      <!-- Baja S:(-110,23)=>175,167; US-Mex:(-117,32)=>157,145; California:(-122,37)=>145,132 -->
+      <!-- Oregon:(-124,43)=>140,117; WA:(-124,47)=>140,107; BC:(-128,51)=>130,97 -->
+      <!-- SE AK:(-134,57)=>115,82; Kodiak:(-152,57)=>70,82 -->
+      <path class="land" filter="url(#ls)" d="
+        M30,90 L45,50 L97,50 L137,43 L225,25 L287,68
+        L312,95 L317,107 L300,115 L270,120 L260,138 L254,152
+        L250,162 L245,157 L230,150 L207,160 L207,175
+        L220,180 L232,172 L232,185 L240,190 L242,197 L240,200 L252,202
+        L237,200 L222,190 L212,185 L182,172 L175,167
+        L157,145 L145,132 L140,117 L140,107 L130,97 L115,82 L70,82 Z"/>
+
+      <!-- CUBA -->
+      <path class="land" d="M230,233 L247,228 L262,232 L264,238 L248,242 L232,240 Z"/>
+      <!-- Hispaniola + PR area -->
+      <path class="land" d="M272,235 C278,232 284,232 288,236 C290,240 286,244 280,244 C274,244 270,240 272,235 Z"/>
+      <circle class="land" cx="300" cy="237" r="3.5"/>
+      <!-- Jamaica -->
+      <circle class="land" cx="250" cy="248" r="3.5"/>
+
+      <!-- SOUTH AMERICA -->
+      <!-- Colombia:(-76,12)=>260,195; Venezuela:(-65,10)=>287,200; -->
+      <!-- Guyana:(-58,6)=>305,210; Brazil NE:(-35,-5)=>362,237; -->
+      <!-- Brazil E:(-38,-14)=>355,260; Brazil SE:(-43,-23)=>342,282 -->
+      <!-- Sao Paulo:(-45,-23)=>337,282; Buenos Aires:(-58,-34)=>305,310 -->
+      <!-- Patagonia:(-65,-46)=>287,340; Cape Horn:(-68,-55)=>280,362 -->
+      <!-- Chile W:(-72,-50)=>270,350; (-73,-38)=>267,320; Atacama:(-70,-25)=>275,287 -->
+      <!-- Peru:(-80,-5)=>250,237; Ecuador:(-80,-1)=>250,227 -->
+      <path class="land" filter="url(#ls)" d="
+        M260,195 L287,200 L305,210 L362,237
+        L355,260 L342,282 L337,285 L310,310 L305,312
+        L290,335 L285,347 L280,362
+        L270,350 L267,320 L275,290 L270,285 L257,268
+        L250,237 L250,227 L260,220 Z"/>
+
+      <!-- EUROPE main -->
+      <!-- Portugal S:(-9,37)=>427,132; N Spain:(-9,44)=>427,115 -->
+      <!-- France:(-2,44)=>445,115; Normandy:(0,48)=>450,105 -->
+      <!-- Netherlands:(5,53)=>462,92; Denmark:(10,58)=>475,80 -->
+      <!-- Norway W:(5,58)=>462,80; N Norway:(25,71)=>512,47 -->
+      <!-- N Finland:(30,70)=>525,50; Finland S:(30,60)=>525,75 -->
+      <!-- Baltic:(24,57)=>510,82; Poland:(20,54)=>500,90 -->
+      <!-- Poland S:(20,50)=>500,100; Balkans:(14,45)=>485,112 -->
+      <!-- Greece:(22,37)=>505,132; Adriatic:(16,38)=>490,130 -->
+      <!-- Italy heel:(18,40)=>495,125; Italy S:(15,37)=>487,132 -->
+      <!-- Italy N:(8,44)=>470,115; Riviera:(7,43)=>467,117 -->
+      <!-- E Spain:(0,40)=>450,125; SE Spain:(-3,37)=>442,132 -->
+      <!-- Gibraltar:(-5,36)=>437,135 -->
+      <path class="land" filter="url(#ls)" d="
+        M427,132 L427,115 L445,115 L450,105 L462,92
+        L475,80 L462,80 L512,47 L525,50 L525,75
+        L510,82 L500,90 L500,100 L485,112
+        L505,132 L505,136 L495,125 L490,130
+        L487,132 L487,122 L470,115 L467,117
+        L450,125 L442,132 L437,135 Z"/>
+
+      <!-- Iberian south fill clarification -->
+      <path class="land" d="M427,115 C432,110 440,108 450,110 C455,112 456,118 452,122 L445,115 Z"/>
+
+      <!-- SCANDINAVIA (additional N peninsula detail) -->
+      <path class="land" d="M462,80 L466,72 L470,62 L476,54 L484,48 L492,48 L502,52 L510,58 L512,47 L510,38 L502,32 L490,30 L478,34 L468,46 L462,55 Z"/>
+
+      <!-- AFRICA -->
+      <!-- Morocco:(-5,36)=>437,135; W Sahara:(-13,22)=>417,170; Senegal:(-17,15)=>407,187 -->
+      <!-- Guinea:(-15,10)=>412,200; W coast:(0,5)=>450,212; Nigeria:(3,6)=>457,210 -->
+      <!-- Cameroon:(9,4)=>472,215; Congo:(12,-5)=>480,237; Angola:(12,-17)=>480,267 -->
+      <!-- Namibia:(12,-28)=>480,295; Cape Town:(18,-34)=>495,310; Cape:(19,-34)=>497,310 -->
+      <!-- SE SA:(30,-30)=>525,300; Mozambique:(35,-17)=>537,267; Tanzania:(40,-6)=>550,240 -->
+      <!-- Kenya:(41,-2)=>552,230; Somalia coast:(44,11)=>560,197; Horn:(51,12)=>577,195 -->
+      <!-- Gulf Aden:(44,11)=>560,197; Eritrea:(40,16)=>550,185; Sudan:(37,22)=>542,170 -->
+      <!-- Egypt Sinai:(35,29)=>537,152; Libya:(25,32)=>512,145; Tunisia:(11,37)=>477,132 -->
+      <!-- Algeria:(5,37)=>462,132; Morocco W:(0,35)=>450,137 -->
+      <path class="land" filter="url(#ls)" d="
+        M437,135 L437,147 L417,170 L407,187 L412,200
+        L450,212 L457,210 L472,215 L472,220
+        L480,237 L480,267 L480,295 L495,310 L497,310
+        L525,300 L537,267 L550,240 L552,230
+        L560,197 L577,195 L560,197 L550,185
+        L542,170 L537,152 L512,145 L477,132
+        L462,132 L450,137 Z"/>
+      <!-- Madagascar -->
+      <path class="land" d="M563,305 L572,302 L578,310 L575,328 L569,342 L560,345 L558,330 L561,318 Z"/>
+
+      <!-- ASIA MAIN LANDMASS -->
+      <!-- Bosphorus:(26,41)=>515,122; Black Sea N:(31,41)=>527,122 -->
+      <!-- Caucasus:(45,42)=>562,120; Kazakhstan:(60,45)=>600,112 -->
+      <!-- W Siberia:(75,64)=>637,65; Central Sib:(100,72)=>700,45 -->
+      <!-- NE Sib:(150,70)=>825,50; Kamchatka:(163,55)=>857,87 -->
+      <!-- Vladivostok:(131,43)=>777,117; Korea S:(128,35)=>770,137 -->
+      <!-- China NE:(122,37)=>755,132; Shanghai:(121,31)=>752,147 -->
+      <!-- China SE:(116,24)=>740,165; Vietnam N:(107,20)=>717,175 -->
+      <!-- Vietnam S:(108,11)=>720,197; Malay S:(104,2)=>710,220 -->
+      <!-- Myanmar:(98,16)=>695,185; Bangladesh:(90,22)=>675,170 -->
+      <!-- India E:(80,12)=>650,195; India tip:(77,8)=>642,205 -->
+      <!-- India W:(72,15)=>630,187; Pakistan:(67,25)=>617,162 -->
+      <!-- Iran S:(60,25)=>600,162; Arabia S:(46,12)=>565,195 -->
+      <!-- Yemen:(43,15)=>557,187; Red Sea N:(37,22)=>542,170 -->
+      <!-- Aqaba/Jordan:(36,30)=>540,150; Syria:(36,35)=>540,137 -->
+      <!-- Turkey E:(36,37)=>540,132 -->
+      <path class="land" filter="url(#ls)" d="
+        M515,122 L527,122 L562,120 L600,112
+        L637,65 L700,45 L825,50 L857,87
+        L807,110 L777,117 L770,137
+        L755,132 L752,147 L740,165
+        L717,175 L720,197 L710,220
+        L695,185 L675,170 L650,195 L642,205
+        L630,187 L617,162
+        L600,162 L597,170 L587,170 L575,195 L565,195
+        L557,187 L542,170 L540,150 L540,137 L540,132 Z"/>
+
+      <!-- Arabian Peninsula (protrudes S) -->
+      <path class="land" d="M537,150 L545,150 L570,150 L585,162 L597,170 L587,170 L575,195 L565,195 L557,195 L545,195 L540,185 L537,170 Z"/>
+
+      <!-- Indian subcontinent (protrudes S) -->
+      <path class="land" d="M617,162 L630,162 L650,170 L665,185 L672,200 L665,210 L655,215 L642,205 L630,187 L617,162 Z"/>
+
+      <!-- Sri Lanka -->
+      <circle class="land" cx="648" cy="220" r="5"/>
+
+      <!-- Japan (Honshū + Hokkaidō) -->
+      <path class="land" d="M784,128 L793,135 L800,148 L799,158 L792,162 L784,155 L779,142 L780,130 Z"/>
+      <path class="land" d="M795,118 L803,118 L810,124 L806,130 L796,128 L790,122 Z"/>
+
+      <!-- SE Asia islands -->
+      <!-- Philippines -->
+      <path class="land" d="M762,230 C768,224 775,222 780,228 C783,234 780,244 774,250 C769,254 763,250 760,244 C758,238 758,232 762,230 Z"/>
+      <!-- Borneo -->
+      <path class="land" d="M734,255 C744,248 758,248 768,255 C776,262 778,275 772,283 C765,290 752,292 742,287 C733,282 728,272 730,262 C731,258 732,255 734,255 Z"/>
+      <!-- Sumatra -->
+      <path class="land" d="M684,255 C693,250 707,253 718,260 C726,267 728,278 720,282 C710,286 695,284 686,276 C678,268 676,258 684,255 Z"/>
+      <!-- Java -->
+      <path class="land" d="M714,284 L726,284 L742,287 L754,288 L757,293 L740,295 L718,292 L712,288 Z"/>
+
+      <!-- AUSTRALIA -->
+      <!-- NW:(114,-22)=>735,280; Darwin:(131,-12)=>777,255; Gulf E:(139,-14)=>797,260 -->
+      <!-- Cape York:(145,-11)=>812,252; E coast:(153,-25)=>832,287; SE:(151,-38)=>827,320 -->
+      <!-- Vic:(145,-38)=>812,320; S coast:(137,-35)=>792,312; Perth:(115,-33)=>737,307 -->
+      <path class="land" filter="url(#ls)" d="
+        M735,280 L760,265 L777,255 L797,260 L812,252
+        L832,287 L827,320 L812,320 L792,312
+        L757,310 L737,307 L735,295 Z"/>
+
+      <!-- Tasmania -->
+      <path class="land" d="M802,328 L810,325 L816,330 L813,338 L804,340 L800,334 Z"/>
+
+      <!-- New Zealand -->
+      <path class="land" d="M873,385 L882,380 L888,386 L883,396 L874,395 Z"/>
+      <path class="land" d="M872,402 L880,396 L887,402 L882,414 L873,414 Z"/>
+
+      <!-- ═══ REGION ZONES ═══ -->
+      <!-- North America (US+Canada+Alaska area) -->
+      <polygon class="rzone" data-r="north_america" fill="#d46a2a"
+        points="30,90 45,50 97,50 137,43 225,25 287,68 312,95 317,107 300,115 270,120 260,138 254,152 250,162 230,150 207,160 197,175 197,175 195,180 185,178 162,160 145,132 140,117 140,107 130,97 115,82 70,82"/>
+      <!-- Mesoamerica -->
+      <polygon class="rzone" data-r="mesoamerica" fill="#c84b00"
+        points="207,160 207,175 220,180 232,172 232,185 240,190 242,197 240,200 252,202 237,200 222,190 212,185 197,180 195,175"/>
+      <!-- Caribbean -->
+      <ellipse class="rzone" data-r="caribbean" fill="#0096c7" cx="268" cy="236" rx="28" ry="13"/>
+      <!-- Andes -->
+      <polygon class="rzone" data-r="andes" fill="#7a5012"
+        points="260,195 250,227 250,237 247,268 268,272 275,290 270,285 267,320 270,350 260,345 252,320 248,290 248,268 250,237 250,220"/>
+      <!-- Tropical SA (Amazonia) -->
+      <polygon class="rzone" data-r="tropical_sa" fill="#2d6a4f"
+        points="260,195 287,200 305,210 362,237 355,260 338,282 315,305 300,308 285,295 268,272 250,237 250,227"/>
+      <!-- Temperate SA -->
+      <polygon class="rzone" data-r="temp_sa" fill="#4a7c59"
+        points="305,312 290,335 285,347 280,362 270,350 267,320 275,290 310,310"/>
+      <!-- Europe -->
+      <polygon class="rzone" data-r="europe" fill="#4361ee"
+        points="427,132 427,115 445,115 450,105 462,92 475,80 462,80 512,47 525,50 525,75 510,82 500,90 500,100 492,110 490,125 470,115 445,115"/>
+      <!-- Mediterranean -->
+      <polygon class="rzone" data-r="mediterranean" fill="#1a7aad"
+        points="427,132 437,135 450,137 462,132 477,132 512,145 537,152 540,132 540,120 527,122 515,122 500,100 492,110 505,132 490,130 487,132 470,115 445,115 427,115"/>
+      <!-- West Africa -->
+      <polygon class="rzone" data-r="west_africa" fill="#e9b825"
+        points="357,190 407,187 412,200 450,212 457,210 472,215 470,230 455,237 440,235 420,225 405,215 395,212 380,218 360,230 350,218"/>
+      <!-- Central Africa -->
+      <polygon class="rzone" data-r="central_africa" fill="#6d9e3e"
+        points="455,237 472,215 472,220 480,237 480,260 475,272 460,275 448,265 445,250"/>
+      <!-- East Africa -->
+      <polygon class="rzone" data-r="east_africa" fill="#9b59b6"
+        points="472,215 480,237 480,260 488,270 505,260 530,245 545,232 552,220 560,197 550,185 542,170 530,165 515,170 500,182 480,195 462,210"/>
+      <!-- Southern Africa -->
+      <polygon class="rzone" data-r="southern_africa" fill="#c0392b"
+        points="357,265 420,258 440,260 460,275 480,267 480,295 495,310 497,310 525,300 530,280 545,265 537,267 530,282 497,310 480,295 460,282 440,275 415,280 380,272"/>
+      <!-- West Asia (Near East + Arabia) -->
+      <polygon class="rzone" data-r="west_asia" fill="#f39c12"
+        points="515,122 527,122 540,132 540,150 545,150 565,150 585,162 597,170 587,170 575,195 565,195 557,195 545,195 540,185 537,170 542,170 540,137"/>
+      <!-- Central Asia -->
+      <polygon class="rzone" data-r="central_asia" fill="#e74c3c"
+        points="527,122 562,120 600,112 637,65 700,45 700,65 680,75 660,80 640,90 620,100 600,112 590,118 575,122 562,128 545,128 540,122"/>
+      <!-- South Asia -->
+      <polygon class="rzone" data-r="south_asia" fill="#e8814a"
+        points="600,112 620,100 640,90 660,80 680,95 690,115 688,135 680,150 672,165 672,200 665,215 655,215 648,220 642,205 630,187 617,162 600,162 597,170 585,162 575,145 580,135 597,122"/>
+      <!-- East Asia -->
+      <polygon class="rzone" data-r="east_asia" fill="#e63946"
+        points="637,65 700,45 825,50 857,87 807,110 777,117 770,137 755,132 752,147 740,165 718,162 700,150 688,135 680,150 668,120 650,105 640,90 660,80 680,75 700,65"/>
+      <!-- Southeast Asia -->
+      <polygon class="rzone" data-r="southeast_asia" fill="#06b68a"
+        points="700,150 718,162 740,165 717,175 720,197 710,220 695,218 680,210 668,198 660,185 650,195 648,208 658,218 660,225 650,230 640,218 635,205 642,205 650,195 665,185 672,200 668,210 680,210 695,210 700,220 710,220 720,197 717,175 740,165 755,165 770,137 755,132 740,150 730,160 718,162"/>
+      <!-- Pacific / Australia -->
+      <polygon class="rzone" data-r="pacific" fill="#0096c7"
+        points="735,280 777,255 812,252 832,287 827,320 812,320 792,312 757,310 737,307"/>
+
+      <!-- ═══ REGION PINS ═══ -->
+      <g id="pins">
+        <g class="rpin" data-r="north_america"><circle cx="150" cy="140" r="7.5" fill="#d46a2a"/><text x="150" y="140">NA</text></g>
+        <g class="rpin mpin" data-r="mesoamerica"><circle cx="218" cy="186" r="11" fill="#c84b00"/><text x="218" y="186">MESO</text></g>
+        <g class="rpin" data-r="caribbean"><circle cx="268" cy="236" r="7.5" fill="#0096c7"/><text x="268" y="236">CAR</text></g>
+        <g class="rpin" data-r="andes"><circle cx="256" cy="285" r="7.5" fill="#7a5012"/><text x="256" y="285">AND</text></g>
+        <g class="rpin" data-r="tropical_sa"><circle cx="308" cy="258" r="7.5" fill="#2d6a4f"/><text x="308" y="258">AMZ</text></g>
+        <g class="rpin" data-r="temp_sa"><circle cx="278" cy="338" r="7.5" fill="#4a7c59"/><text x="278" y="338">TSA</text></g>
+        <g class="rpin" data-r="europe"><circle cx="478" cy="90" r="7.5" fill="#4361ee"/><text x="478" y="90">EUR</text></g>
+        <g class="rpin" data-r="mediterranean"><circle cx="480" cy="140" r="7.5" fill="#1a7aad"/><text x="480" y="140">MED</text></g>
+        <g class="rpin" data-r="west_africa"><circle cx="430" cy="218" r="7.5" fill="#c8a025"/><text x="430" y="218">WAF</text></g>
+        <g class="rpin" data-r="central_africa"><circle cx="462" cy="255" r="7.5" fill="#6d9e3e"/><text x="462" y="255">CAF</text></g>
+        <g class="rpin" data-r="east_africa"><circle cx="520" cy="230" r="7.5" fill="#9b59b6"/><text x="520" y="230">EAF</text></g>
+        <g class="rpin" data-r="southern_africa"><circle cx="480" cy="292" r="7.5" fill="#c0392b"/><text x="480" y="292">SAF</text></g>
+        <g class="rpin" data-r="west_asia"><circle cx="555" cy="162" r="7.5" fill="#f39c12"/><text x="555" y="162">WAS</text></g>
+        <g class="rpin" data-r="central_asia"><circle cx="620" cy="82" r="7.5" fill="#e74c3c"/><text x="620" y="82">CAS</text></g>
+        <g class="rpin" data-r="south_asia"><circle cx="638" cy="178" r="7.5" fill="#e8814a"/><text x="638" y="178">SAS</text></g>
+        <g class="rpin" data-r="east_asia"><circle cx="735" cy="100" r="7.5" fill="#e63946"/><text x="735" y="100">EAS</text></g>
+        <g class="rpin" data-r="southeast_asia"><circle cx="700" cy="200" r="7.5" fill="#06b68a"/><text x="700" y="200">SEA</text></g>
+        <g class="rpin" data-r="pacific"><circle cx="782" cy="292" r="7.5" fill="#0096c7"/><text x="782" y="292">PAC</text></g>
+      </g>
+
+      <!-- Attribution -->
+      <text x="450" y="443" font-size="6" fill="rgba(255,255,255,.18)" font-family="Lora,serif" text-anchor="middle">Khoury et al. 2016 · Proc. R. Soc. B 283 · Proyección Equirectangular</text>
+    </svg>
+    <div class="map-foot">Haz clic en cualquier zona coloreada o pin del mapa para explorar</div>
+  </div>
+
+  <!-- REGION SIDEBAR -->
+  <div class="rlist">
+    <div class="rlist-h">🌍 Regiones del Mundo</div>
+    <button class="rbtn feat" data-r="mesoamerica"><span class="dot" style="background:#c84b00"></span>⭐ Mesoamérica</button>
+    <button class="rbtn" data-r="north_america"><span class="dot" style="background:#d46a2a"></span>Norteamérica</button>
+    <button class="rbtn" data-r="caribbean"><span class="dot" style="background:#0096c7"></span>El Caribe</button>
+    <button class="rbtn" data-r="andes"><span class="dot" style="background:#7a5012"></span>Los Andes</button>
+    <button class="rbtn" data-r="tropical_sa"><span class="dot" style="background:#2d6a4f"></span>Amazonia</button>
+    <button class="rbtn" data-r="temp_sa"><span class="dot" style="background:#4a7c59"></span>Am. Sur Templada</button>
+    <button class="rbtn" data-r="europe"><span class="dot" style="background:#4361ee"></span>Europa</button>
+    <button class="rbtn" data-r="mediterranean"><span class="dot" style="background:#1a7aad"></span>Mediterráneo</button>
+    <button class="rbtn" data-r="west_africa"><span class="dot" style="background:#c8a025"></span>África Occidental</button>
+    <button class="rbtn" data-r="central_africa"><span class="dot" style="background:#6d9e3e"></span>África Central</button>
+    <button class="rbtn" data-r="east_africa"><span class="dot" style="background:#9b59b6"></span>África Oriental</button>
+    <button class="rbtn" data-r="southern_africa"><span class="dot" style="background:#c0392b"></span>África Austral</button>
+    <button class="rbtn" data-r="west_asia"><span class="dot" style="background:#f39c12"></span>Asia Occidental</button>
+    <button class="rbtn" data-r="central_asia"><span class="dot" style="background:#e74c3c"></span>Asia Central</button>
+    <button class="rbtn" data-r="south_asia"><span class="dot" style="background:#e8814a"></span>Asia del Sur</button>
+    <button class="rbtn" data-r="east_asia"><span class="dot" style="background:#e63946"></span>Asia Oriental</button>
+    <button class="rbtn" data-r="southeast_asia"><span class="dot" style="background:#06b68a"></span>Sudeste Asiático</button>
+    <button class="rbtn" data-r="pacific"><span class="dot" style="background:#0096c7"></span>Pacífico / Oceanía</button>
+  </div>
+</div>
+
+<!-- DETAIL PANEL -->
+<div id="dp">
+  <div class="dp-hdr">
+    <span class="dp-icon" id="dpIco">🌾</span>
+    <div><div class="dp-title" id="dpTit">Región</div><div class="dp-en" id="dpEn">Region name</div></div>
+  </div>
+  <div class="dp-body">
+    <div class="dp-lbl">Cultivos originarios · Haz clic en 📊 para ver la ficha nutricional completa</div>
+    <div class="cw" id="dpCrops"></div>
+    <div class="fact-r" id="dpFact"></div>
+    <div id="dpExtra"></div>
+  </div>
+</div>
+
+<!-- ALL REGIONAL SECTIONS -->
+<div class="all-regions" id="all-regions">
+  <!-- Sections are injected by JavaScript -->
+</div>
+
+<footer>
+  <p>Fuentes: Khoury CK et al. (2016). <em>Origins of food crops connect countries worldwide.</em> Proc. R. Soc. B 283: 20160792 |
+  Red de Guardianes de Semillas / MISEREOR · Mapamundi de Centros de Domesticación | USDA FoodData Central (datos nutricionales)</p>
+  <p style="margin-top:.28rem">Recurso educativo desarrollado para CECAP · Amigos de Santa Cruz · Sololá, Guatemala</p>
+</footer>
+
+<!-- MODAL -->
+<div class="modal-bg" id="modal">
+  <div class="modal" id="modal-inner" role="dialog" aria-modal="true">
+    <div class="m-hdr">
+      <span class="m-icon" id="mIco">🌽</span>
+      <div class="m-info">
+        <div class="m-name" id="mName">Nombre</div>
+        <div class="m-sci" id="mSci">Nombre científico</div>
+        <span class="m-region" id="mReg"></span>
+        <div class="m-prep" id="mPrep">Por 100g</div>
+      </div>
+      <button class="m-close" id="mClose" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="m-body" id="mBody"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// DAILY VALUES (dieta 2000 kcal de referencia)
+// ═══════════════════════════════════════════════════════
+const DV={cal:2000,prot:50,carbs:300,fib:25,fat:78,sfat:20,
+  va:900,vc:90,vd:20,ve:15,vk:120,b1:1.2,b2:1.3,b3:16,b5:5,b6:1.7,b9:400,b12:2.4,
+  ca:1000,fe:18,mg:420,ph:700,pot:4700,na:2300,zn:11,mn:2.3,se:55,cu:.9};
+const VNAMES={va:'Vitamina A',vc:'Vitamina C',vd:'Vitamina D',ve:'Vitamina E',vk:'Vitamina K',
+  b1:'B1 (Tiamina)',b2:'B2 (Riboflavina)',b3:'B3 (Niacina)',b5:'B5 (Pantoténico)',b6:'B6 (Piridoxina)',b9:'B9 (Folato)',b12:'B12 (Cobalamina)'};
+const MNAMES={ca:'Calcio',fe:'Hierro',mg:'Magnesio',ph:'Fósforo',pot:'Potasio',na:'Sodio',zn:'Zinc',mn:'Manganeso',se:'Selenio',cu:'Cobre'};
+const VUNITS={va:'µg',vc:'mg',vd:'µg',ve:'mg',vk:'µg',b1:'mg',b2:'mg',b3:'mg',b5:'mg',b6:'mg',b9:'µg',b12:'µg'};
+const MUNITS={ca:'mg',fe:'mg',mg:'mg',ph:'mg',pot:'mg',na:'mg',zn:'mg',mn:'mg',se:'µg',cu:'mg'};
+
+// ═══════════════════════════════════════════════════════
+// BEAN SVG (fallback icon para frijol — sin dependencia de emoji)
+// ═══════════════════════════════════════════════════════
+const BEAN_SVG=`<svg width="18" height="18" viewBox="0 0 24 24" style="vertical-align:-3px;display:inline-block"><ellipse cx="12" cy="12" rx="7" ry="9" fill="#5c2e0e" transform="rotate(-20,12,12)"/><path d="M11 5 Q18 11 11 19" stroke="#a06030" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>`;
+
+// ═══════════════════════════════════════════════════════
+// CROP DATABASE — valores por 100g (preparación indicada)
+// ═══════════════════════════════════════════════════════
+const CDB={
+
+  // ── MESOAMÉRICA ──────────────────────────────────────
+  maiz:{n:'Maíz',s:'Zea mays',e:'🌽',reg:'mesoamerica',prep:'100g grano cocido',
+    mac:{cal:86,prot:3.2,carbs:18.7,sug:3.2,fib:2.0,fat:1.2,sfat:.2},
+    vit:{va:9,b1:.16,b2:.05,b3:1.77,b5:.72,b6:.09,b9:46,vc:6.8,ve:.07,vk:.3},
+    min:{ca:2,fe:.52,mg:26,ph:89,pot:270,na:15,zn:.45,mn:.17},
+    nota:'La nixtamalización prehispánica (cocción con cal) aumenta la biodisponibilidad de niacina y lisina, transformando el maíz en alimento completo. Sin esta técnica, las dietas basadas únicamente en maíz producen pelagra por deficiencia de B3.',
+    usos:['Tortillas','Tamales','Atol','Chuchitos','Elote','Tostadas','Pozol']},
+
+  frijol:{n:'Frijol Negro',s:'Phaseolus vulgaris',e:'frijol',reg:'mesoamerica',prep:'100g cocido',
+    mac:{cal:132,prot:8.9,carbs:23.7,sug:.3,fib:8.7,fat:.5,sfat:.1},
+    vit:{b1:.24,b2:.06,b3:.53,b5:.16,b6:.07,b9:149,ve:.87,vk:2.7},
+    min:{ca:23,fe:2.1,mg:70,ph:140,pot:355,na:1,zn:1.12,mn:.44},
+    nota:'Junto con el maíz forma un perfil de aminoácidos esenciales completo. Rico en folato (37% VD) y hierro. Su fibra soluble reduce el colesterol LDL y regula la glucemia postprandial. Cultivado en Mesoamérica desde hace más de 7,000 años.',
+    usos:['Frijoles negros','Frijol con chipilín','Pepián','Rellenos','Caldos']},
+
+  aguacate:{n:'Aguacate / Palta',s:'Persea americana',e:'🥑',reg:'mesoamerica',prep:'100g fresco',
+    mac:{cal:160,prot:2.0,carbs:8.5,sug:.7,fib:6.7,fat:14.7,sfat:2.1},
+    vit:{va:7,b1:.07,b2:.13,b3:1.74,b5:1.39,b6:.26,b9:81,vc:10,ve:2.07,vk:21},
+    min:{ca:12,fe:.55,mg:29,ph:52,pot:485,na:7,zn:.64,mn:.14},
+    nota:'Contiene más potasio que el banano. Sus grasas son principalmente monoinsaturadas (ácido oleico), asociadas a la salud cardiovascular. B5 (28% VD) apoya el metabolismo energético. Domesticado en México hace ~10,000 años.',
+    usos:['Guacamol','Tacos','Salsas verdes','Crema de aguacate','Ensaladas']},
+
+  chile:{n:'Chile / Ají',s:'Capsicum annuum',e:'🌶️',reg:'mesoamerica',prep:'100g chile rojo fresco',
+    mac:{cal:31,prot:1.0,carbs:6.0,sug:4.2,fib:1.0,fat:.3,sfat:.03},
+    vit:{va:157,b1:.07,b2:.09,b3:1.0,b5:.30,b6:.51,b9:46,vc:127.7,ve:1.58,vk:4.9},
+    min:{ca:7,fe:.43,mg:12,ph:27,pot:211,na:6,zn:.13},
+    nota:'Un chile rojo aporta 3× más Vitamina C que una naranja. La capsaicina tiene propiedades analgésicas, termogénicas y reduce triglicéridos. Mesoamérica alberga la mayor diversidad genética de variedades de chile del mundo.',
+    usos:['Salsas','Recados','Chirmol','Pepián','Adobos','Curtido']},
+
+  tomate:{n:'Tomate / Jitomate',s:'Solanum lycopersicum',e:'🍅',reg:'mesoamerica',prep:'100g fresco',
+    mac:{cal:18,prot:.9,carbs:3.9,sug:2.6,fib:1.2,fat:.2,sfat:.03},
+    vit:{va:42,b1:.04,b2:.02,b3:.59,b5:.09,b6:.08,b9:15,vc:13.7,ve:.54,vk:7.9},
+    min:{ca:10,fe:.27,mg:11,ph:24,pot:237,na:5,zn:.17,mn:.11},
+    nota:'El licopeno (pigmento rojo) es antioxidante potente que se absorbe mejor cuando el tomate se cocina con aceite. Llegó a Europa en el s. XVI; los italianos tardaron 200 años en comerlo al creer que era venenoso.',
+    usos:['Chirmol','Salsas','Caldos','Recados','Salsa roja']},
+
+  cacao:{n:'Cacao',s:'Theobroma cacao',e:'🍫',reg:'mesoamerica',prep:'100g polvo puro sin azúcar',
+    mac:{cal:228,prot:19.6,carbs:57.9,sug:1.75,fib:33.2,fat:13.7,sfat:8.1},
+    vit:{b1:.08,b2:.24,b3:2.19,b5:.26,b6:.12,b9:32,ve:.10,vk:2.5},
+    min:{ca:128,fe:13.9,mg:499,ph:734,pot:1524,na:21,zn:6.81,mn:3.84,se:14.3,cu:3.79},
+    nota:'"Theobroma" = Alimento de los dioses (griego). Mayor fuente natural de magnesio (119% VD). Sus flavonoides mejoran la función cardiovascular. Los Mayas lo bebían como xocolātl: bebida amarga y especiada, símbolo de riqueza.',
+    usos:['Chocolate','Xocolātl','Champurrado','Mole','Pinole','Atol']},
+
+  calabaza:{n:'Calabaza / Zapallo',s:'Cucurbita pepo',e:'🎃',reg:'mesoamerica',prep:'100g cocida',
+    mac:{cal:20,prot:.7,carbs:4.9,sug:2.1,fib:.5,fat:.07,sfat:.04},
+    vit:{va:369,b1:.03,b2:.11,b3:.49,b5:.14,b6:.06,b9:16,vc:9.0,ve:1.06,vk:1.1},
+    min:{ca:21,fe:.80,mg:12,ph:44,pot:340,na:1,zn:.32,mn:.20},
+    nota:'Toda la planta es comestible: flor, fruto, semilla y hoja. Las pepitas (semillas) son base del pepián guatemalteco y ricas en zinc. Una de las plantas más antiguas cultivadas en Mesoamérica (~9,000 a.C.).',
+    usos:['Pepián','Tamal de calabaza','Guisos','Pepitas tostadas','Flor de calabaza']},
+
+  papaya:{n:'Papaya',s:'Carica papaya',e:'🍈',reg:'mesoamerica',prep:'100g fresca',
+    mac:{cal:43,prot:.5,carbs:10.8,sug:7.8,fib:1.7,fat:.3,sfat:.09},
+    vit:{va:47,b1:.03,b2:.03,b3:.34,b5:.19,b6:.02,b9:37,vc:61.8,ve:.30,vk:2.6},
+    min:{ca:20,fe:.25,mg:21,ph:10,pot:182,na:8,zn:.08},
+    nota:'La papaína facilita la digestión de proteínas y tiene aplicaciones médicas para cicatrización. Las semillas se usan como antiparasitario en medicina tradicional maya. Se cultiva hoy en más de 60 países tropicales.',
+    usos:['Fruta fresca','Jugos','Ensaladas','Medicina tradicional']},
+
+  camote:{n:'Camote / Batata',s:'Ipomoea batatas',e:'🍠',reg:'mesoamerica',prep:'100g cocido',
+    mac:{cal:76,prot:1.4,carbs:17.7,sug:5.5,fib:2.5,fat:.1,sfat:.02},
+    vit:{va:709,b1:.08,b2:.06,b3:.90,b5:.88,b6:.27,b9:11,vc:17.1,ve:.26,vk:2.3},
+    min:{ca:27,fe:.72,mg:18,ph:47,pot:475,na:36,zn:.30,mn:.46},
+    nota:'Una porción cubre más del 70% de la Vitamina A diaria (betacaroteno). Uno de los cultivos más nutritivos por unidad de área. Los polinesios lo llevaron desde América al Pacífico antes de la llegada europea, probado con ADN en 2020.',
+    usos:['Asado','Molido','Tamalitos','Dulce de camote','Guisos']},
+
+  vainilla:{n:'Vainilla',s:'Vanilla planifolia',e:'🌿',reg:'mesoamerica',prep:'1 vaina entera',
+    mac:{cal:288,prot:.06,carbs:12.7,sug:0,fib:0,fat:.06,sfat:0},
+    vit:{b1:.01,b2:.09,b3:.43},
+    min:{ca:11,fe:.12,mg:12,ph:6,pot:148,na:9,mn:.23},
+    nota:'Única orquídea que produce un producto comestible. Su principio activo (vainillina) es el aroma más reconocible del mundo. Domesticada por los Totonacas de Veracruz. Madagascar es hoy el mayor productor.',
+    usos:['Repostería','Helados','Chocolates','Licores','Aromatización']},
+
+  chayote:{n:'Chayote / Güisquil',s:'Sechium edule',e:'🥬',reg:'mesoamerica',prep:'100g cocido',
+    mac:{cal:19,prot:.8,carbs:4.5,sug:1.7,fib:1.7,fat:.1,sfat:.02},
+    vit:{b1:.03,b2:.03,b3:.35,b5:.17,b6:.08,b9:93,vc:7.7,ve:.12,vk:4.6},
+    min:{ca:17,fe:.34,mg:12,ph:18,pot:125,na:2,zn:.08,mn:.19},
+    nota:'Cultivo mesoamericano subutilizado globalmente. Toda la planta es comestible: fruto, hojas tiernas, raíz (chayotextle). Rico en folato (23% VD), importante durante el embarazo. Se cultiva en climas fríos de montaña.',
+    usos:['Sopa','Guisos','Relleno','Ensaladas','Hojas en caldo']},
+
+  // ── ANDES ──────────────────────────────────────────
+  papa:{n:'Papa / Patata',s:'Solanum tuberosum',e:'🥔',reg:'andes',prep:'100g cocida con piel',
+    mac:{cal:77,prot:2.0,carbs:17.5,sug:.8,fib:2.2,fat:.1,sfat:.02},
+    vit:{b1:.11,b2:.02,b3:1.44,b5:.30,b6:.30,b9:16,vc:19.7,ve:.01,vk:1.8},
+    min:{ca:10,fe:.78,mg:20,ph:62,pot:535,na:6,zn:.36,mn:.28},
+    nota:'Los Andes conservan más de 3,000 variedades nativas. Domesticada hace ~10,000 años a orillas del Lago Titicaca. Salvó a Europa de hambres devastadoras en los s. XVIII-XIX. La Vitamina C de las papas previno el escorbuto en marineros europeos.',
+    usos:['Cocida','Asada','Papas en salsa','Tortilla española','Chips']},
+
+  quinoa:{n:'Quinoa',s:'Chenopodium quinoa',e:'🌾',reg:'andes',prep:'100g cocida',
+    mac:{cal:120,prot:4.4,carbs:21.3,sug:.9,fib:2.8,fat:1.9,sfat:.2},
+    vit:{b1:.10,b2:.11,b3:.41,b5:.51,b6:.12,b9:42,ve:.63},
+    min:{ca:17,fe:1.49,mg:64,ph:152,pot:172,na:7,zn:1.09,mn:.63},
+    nota:'Pseudocereal con perfil de aminoácidos completo (contiene lisina y metionina). La NASA la evaluó para misiones espaciales. Sin gluten. Tiene más del doble de proteína que el arroz blanco y su índice glucémico es bajo.',
+    usos:['Ensaladas','Guisos','Harina','Cereales','Chicha de quinoa']},
+
+  mani:{n:'Maní / Cacahuate',s:'Arachis hypogaea',e:'🥜',reg:'andes',prep:'100g crudo',
+    mac:{cal:567,prot:25.8,carbs:16.1,sug:4.7,fib:8.5,fat:49.2,sfat:6.8},
+    vit:{b1:.64,b2:.13,b3:12.07,b5:1.77,b6:.35,b9:240,vc:0,ve:8.33},
+    min:{ca:92,fe:4.58,mg:168,ph:376,pot:705,na:18,zn:3.27,mn:1.93,se:7.2,cu:1.14},
+    nota:'Leguminosa (no fruto seco) con perfil nutricional excepcional. 100g cubre el 75% de la niacina diaria. Rico en arginina, que mejora la función vascular. Originario de la región andino-amazónica de Bolivia/Argentina.',
+    usos:['Mantequilla de maní','Pepián','Salsa satay','Aceite','Tostado']},
+
+  // ── AMAZONIA ───────────────────────────────────────
+  yuca:{n:'Yuca / Mandioca',s:'Manihot esculenta',e:'🍠',reg:'tropical_sa',prep:'100g cocida',
+    mac:{cal:160,prot:1.4,carbs:38.1,sug:1.7,fib:1.8,fat:.3,sfat:.08},
+    vit:{b1:.09,b2:.05,b3:.85,b5:.11,b6:.09,b9:27,vc:20.6,ve:.19,vk:1.9},
+    min:{ca:16,fe:.27,mg:21,ph:27,pot:271,na:14,zn:.34,mn:.38},
+    nota:'Cuarto cultivo más importante en países en desarrollo. Contiene cianuro en estado fresco — la fermentación y cocción tradicional lo eliminan por completo. Base del casabe, pan precolombino sin gluten.',
+    usos:['Casabe','Tapioca','Yuca frita','Atol','Pan sin gluten']},
+
+  pina:{n:'Piña / Ananás',s:'Ananas comosus',e:'🍍',reg:'tropical_sa',prep:'100g fresca',
+    mac:{cal:50,prot:.5,carbs:13.1,sug:9.9,fib:1.4,fat:.1,sfat:.01},
+    vit:{b1:.08,b2:.03,b3:.50,b5:.21,b6:.11,b9:18,vc:47.8,ve:.02,vk:.7},
+    min:{ca:13,fe:.29,mg:12,ph:8,pot:109,na:1,zn:.12,mn:.93},
+    nota:'La bromelina es una enzima proteolítica que facilita la digestión y tiene usos antiinflamatorios clínicos. Rica en manganeso (40% VD por 100g). Colombia y Costa Rica son los mayores exportadores actuales.',
+    usos:['Fruta fresca','Jugos','Chutney','Ensalada','Ceviche de piña']},
+
+  acai:{n:'Açaí',s:'Euterpe oleracea',e:'🫐',reg:'tropical_sa',prep:'100g pulpa congelada',
+    mac:{cal:70,prot:1.5,carbs:4.0,sug:2.5,fib:2.0,fat:5.0,sfat:1.5},
+    vit:{va:15,vc:9,ve:1.34},
+    min:{ca:40,fe:.8,mg:17,pot:105,zn:.6},
+    nota:'Contiene antocianinas con índice ORAC excepcional — entre los antioxidantes de mayor potencia documentados en frutas. Rico en ácido oleico (omega-9) al igual que el aguacate. Considerado superalimento de la Amazonia.',
+    usos:['Açaí bowl','Batidos','Helados','Cápsulas antioxidantes']},
+
+  // ── AM. SUR TEMPLADA ───────────────────────────────
+  fresa:{n:'Fresa / Frutilla',s:'Fragaria × ananassa',e:'🍓',reg:'temp_sa',prep:'100g fresca',
+    mac:{cal:32,prot:.7,carbs:7.7,sug:4.9,fib:2.0,fat:.3,sfat:.02},
+    vit:{va:1,b1:.02,b2:.02,b3:.39,b5:.12,b6:.05,b9:24,vc:58.8,ve:.29,vk:2.2},
+    min:{ca:16,fe:.41,mg:13,ph:24,pot:153,na:1,zn:.14,mn:.39},
+    nota:'La fresa moderna es un híbrido creado en Francia (s. XVIII) entre Fragaria chiloensis (chilena) y F. virginiana (norteamericana). Sin el genoma sudamericano no existiría el fruto grande y jugoso. 100g cubre el 65% del VD de Vitamina C.',
+    usos:['Fruta fresca','Mermeladas','Batidos','Repostería','Congelada']},
+
+  // ── NORTEAMÉRICA ───────────────────────────────────
+  arandano:{n:'Arándano Azul',s:'Vaccinium corymbosum',e:'🫐',reg:'north_america',prep:'100g fresco',
+    mac:{cal:57,prot:.7,carbs:14.5,sug:10.0,fib:2.4,fat:.3,sfat:.03},
+    vit:{va:3,b1:.04,b2:.04,b3:.42,b5:.12,b6:.05,b9:6,vc:9.7,ve:.57,vk:19.3},
+    min:{ca:6,fe:.28,mg:6,ph:12,pot:77,na:1,zn:.16,mn:.34},
+    nota:'Uno de los índices ORAC más altos entre frutas comunes. Sus antocianinas reducen el estrés oxidativo, mejoran la memoria y protegen la visión. Cultivado por pueblos nativos de Norteamérica durante milenios como alimento y medicina.',
+    usos:['Fruta fresca','Mermeladas','Muffins','Batidos','Secados']},
+
+  girasol:{n:'Girasol (semilla)',s:'Helianthus annuus',e:'🌻',reg:'north_america',prep:'100g semillas tostadas',
+    mac:{cal:584,prot:20.8,carbs:20.0,sug:2.6,fib:8.6,fat:51.5,sfat:4.5},
+    vit:{b1:1.48,b2:.36,b3:4.81,b5:6.71,b6:1.35,b9:227,vc:1.4,ve:35.2},
+    min:{ca:78,fe:5.25,mg:325,ph:660,pot:645,na:9,zn:5.0,mn:1.95,se:53,cu:1.8},
+    nota:'La mayor concentración de Vitamina E de todos los alimentos comunes (235% VD). Domesticado hace ~5,000 años por pueblos nativos de las Grandes Llanuras norteamericanas. Hoy Ucrania y Rusia son los mayores productores.',
+    usos:['Aceite','Semillas tostadas','Mantequilla de girasol','Panadería']},
+
+  // ── EUROPA ────────────────────────────────────────
+  avena:{n:'Avena',s:'Avena sativa',e:'🌾',reg:'europe',prep:'100g cocida en agua',
+    mac:{cal:71,prot:2.5,carbs:12.0,sug:.5,fib:1.7,fat:1.5,sfat:.3},
+    vit:{b1:.12,b2:.02,b3:.22,b5:.19,b6:.01,b9:5,ve:.07},
+    min:{ca:11,fe:1.19,mg:26,ph:90,pot:61,na:49,zn:.87,mn:.68},
+    nota:'Único cereal con beta-glucano soluble probado clínicamente para reducir el colesterol LDL. Su índice glucémico moderado la hace ideal para diabéticos. Fue considerada "mala hierba" en cultivos de trigo hasta que se reconoció su valor nutricional.',
+    usos:['Avena cocida','Granola','Galletas','Leche de avena','Porridge']},
+
+  brocoli:{n:'Brócoli',s:'Brassica oleracea var. italica',e:'🥦',reg:'europe',prep:'100g cocido al vapor',
+    mac:{cal:35,prot:2.4,carbs:7.2,sug:1.7,fib:3.3,fat:.4,sfat:.04},
+    vit:{va:77,b1:.06,b2:.10,b3:.56,b5:.53,b6:.20,b9:108,vc:64.9,ve:1.45,vk:141},
+    min:{ca:47,fe:.73,mg:21,ph:67,pot:293,na:41,zn:.45,mn:.20},
+    nota:'Brócoli, coliflor, kale, repollo y coles de Bruselas son la misma especie (B. oleracea) seleccionada para distintas partes de la planta. El sulforafano del brócoli es el compuesto anticancerígeno vegetal más estudiado del mundo.',
+    usos:['Al vapor','Salteado','Sopa cremosa','Crudo','Rellenos']},
+
+  centeno:{n:'Centeno',s:'Secale cereale',e:'🌾',reg:'europe',prep:'100g harina integral',
+    mac:{cal:338,prot:10.3,carbs:72.0,sug:.5,fib:15.1,fat:1.6,sfat:.2},
+    vit:{b1:.44,b2:.22,b3:4.27,b5:1.46,b6:.29,b9:38,ve:.85,vk:.5},
+    min:{ca:24,fe:2.67,mg:121,ph:332,pot:510,na:2,zn:3.73,mn:2.68,se:35.3},
+    nota:'Resiste climas más fríos que el trigo, salvando cosechas en Escandinavia y Europa del Este durante siglos. Con 15g de fibra por 100g tiene más del doble que el trigo integral. Es la base del Pumpernickel alemán.',
+    usos:['Pan negro','Pan de centeno','Whisky de centeno','Cervezas oscuras']},
+
+  // ── MEDITERRÁNEO ──────────────────────────────────
+  trigo:{n:'Trigo',s:'Triticum aestivum',e:'🌾',reg:'mediterranean',prep:'100g harina integral',
+    mac:{cal:340,prot:13.2,carbs:72.0,sug:.4,fib:10.7,fat:2.5,sfat:.4},
+    vit:{b1:.40,b2:.15,b3:6.37,b5:1.01,b6:.34,b9:44,vc:0,ve:.71,vk:1.9},
+    min:{ca:34,fe:3.88,mg:137,ph:357,pot:405,na:2,zn:2.65,mn:3.79,se:70.7,cu:.38},
+    nota:'El cereal más producido del mundo. Domesticado en el Creciente Fértil hace >10,000 años, transformó a los humanos de nómadas en agricultores sedentarios y permitió el surgimiento de las primeras ciudades del planeta.',
+    usos:['Pan','Pasta','Tortillas de harina','Cerveza','Cuscús']},
+
+  lenteja:{n:'Lenteja',s:'Lens culinaris',e:'🫘',reg:'mediterranean',prep:'100g cocida',
+    mac:{cal:116,prot:9.0,carbs:20.1,sug:1.8,fib:7.9,fat:.4,sfat:.05},
+    vit:{b1:.17,b2:.07,b3:1.06,b5:.64,b6:.18,b9:181,vc:1.5,ve:.11,vk:1.7},
+    min:{ca:19,fe:3.3,mg:36,ph:180,pot:369,na:2,zn:1.27,mn:.49},
+    nota:'Una de las legumbres más antiguas: restos en el Creciente Fértil datan de 8,000 a.C. Excelente fuente de folato (45% VD) y hierro. En la Biblia, Esaú vendió su primogenitura por un plato de lentejas.',
+    usos:['Sopas','Guisos','Dal indio','Ensaladas','Hamburguesas vegetales']},
+
+  garbanzo:{n:'Garbanzo',s:'Cicer arietinum',e:'🟡',reg:'mediterranean',prep:'100g cocido',
+    mac:{cal:164,prot:8.9,carbs:27.4,sug:4.8,fib:7.6,fat:2.6,sfat:.3},
+    vit:{b1:.12,b2:.06,b3:.53,b5:.29,b6:.14,b9:172,vc:1.3,ve:.35,vk:4.0},
+    min:{ca:49,fe:2.9,mg:48,ph:168,pot:291,na:7,zn:1.53,mn:1.03},
+    nota:'La legumbre más consumida del mundo árabe y del sur de Asia. El hummus combina garbanzo con sésamo (tahini), creando una proteína completa. Cultivado en Mesopotamia hace más de 7,500 años.',
+    usos:['Hummus','Curry','Guisos','Falafel','Ensaladas']},
+
+  aceituna:{n:'Aceituna / Oliva',s:'Olea europaea',e:'🫒',reg:'mediterranean',prep:'100g negra en conserva',
+    mac:{cal:115,prot:.8,carbs:6.3,sug:0,fib:1.6,fat:10.7,sfat:1.4},
+    vit:{va:20,ve:1.65,vk:1.4},
+    min:{ca:88,fe:3.3,mg:4,ph:3,pot:8,na:735,cu:.12},
+    nota:'El aceite de oliva virgen extra contiene oleocanthal, con efecto antiinflamatorio comparable al ibuprofeno. El árbol de oliva puede vivir más de 2,000 años; algunos ejemplares en Grecia y Sicilia tienen esa antigüedad documentada.',
+    usos:['Aceite de oliva','Tapas','Pizzas','Aceitunas rellenas','Tapenade']},
+
+  uva:{n:'Uva / Vid',s:'Vitis vinifera',e:'🍇',reg:'mediterranean',prep:'100g uva fresca',
+    mac:{cal:69,prot:.72,carbs:18.1,sug:15.5,fib:.9,fat:.16,sfat:.05},
+    vit:{va:3,b1:.07,b2:.07,b3:.19,b5:.05,b6:.09,b9:2,vc:10.8,ve:.19,vk:14.6},
+    min:{ca:10,fe:.36,mg:7,ph:20,pot:191,na:2,zn:.07,mn:.07},
+    nota:'Domesticada en la región del Cáucaso hace ~8,000 años. El resveratrol de la uva negra tiene propiedades antioxidantes y cardioprotectoras estudiadas. Hoy se cultiva en más de 90 países; es la fruta más cultivada del mundo.',
+    usos:['Fruta fresca','Vino','Pasas','Jugo','Vinagre','Aceite de pepitas']},
+
+  higo:{n:'Higo',s:'Ficus carica',e:'🍇',reg:'mediterranean',prep:'100g fresco',
+    mac:{cal:74,prot:.8,carbs:19.2,sug:16.3,fib:2.9,fat:.3,sfat:.06},
+    vit:{va:7,b1:.06,b2:.05,b3:.4,b5:.30,b6:.11,b9:6,vc:2.0,ve:.11,vk:4.7},
+    min:{ca:35,fe:.37,mg:17,ph:14,pot:232,na:1,zn:.15,mn:.13},
+    nota:'Uno de los primeros cultivos domesticados: restos en Turquía datan de 11,400 a.C., anteriores al trigo y la cebada. Cleopatra pidió que la mordiera un áspid escondido en un higo. Es la base de la agricultura mediterránea ancestral.',
+    usos:['Fruta fresca','Seco','Mermelada','Con queso','Licores']},
+
+  // ── ASIA OCCIDENTAL ───────────────────────────────
+  ajo:{n:'Ajo',s:'Allium sativum',e:'🧄',reg:'west_asia',prep:'100g crudo',
+    mac:{cal:149,prot:6.4,carbs:33.1,sug:1.0,fib:2.1,fat:.5,sfat:.09},
+    vit:{b1:.20,b2:.11,b3:.70,b5:.60,b6:1.24,b9:3,vc:31.2,ve:.08,vk:1.7},
+    min:{ca:181,fe:1.7,mg:25,ph:153,pot:401,na:17,zn:1.16,mn:1.67,se:14.2},
+    nota:'La alicina tiene propiedades antibacterianas, antifúngicas y cardioprotectoras documentadas. Papiros egipcios del 1550 a.C. describen 22 usos medicinales del ajo. Hipócrates lo recetaba ampliamente. Llamado "antibiótico de la naturaleza".',
+    usos:['Condimento universal','Adobos','Aceite de ajo','Medicina tradicional']},
+
+  cebolla:{n:'Cebolla',s:'Allium cepa',e:'🧅',reg:'west_asia',prep:'100g cruda',
+    mac:{cal:40,prot:1.1,carbs:9.3,sug:4.2,fib:1.7,fat:.1,sfat:.04},
+    vit:{b1:.05,b2:.03,b3:.12,b5:.12,b6:.12,b9:19,vc:7.4,ve:.02,vk:.4},
+    min:{ca:23,fe:.21,mg:10,ph:29,pot:146,na:4,zn:.17,mn:.13},
+    nota:'La quercetina de la cebolla es un potente flavonoide antiinflamatorio. Fue adorada en el Antiguo Egipto y usada como moneda de cambio. Llorar al cortarla se debe al propantial-S-óxido que irrita las mucosas oculares.',
+    usos:['Condimento universal','Sofrito','Salsas','Encurtidos','Sopa de cebolla']},
+
+  almendra:{n:'Almendra',s:'Prunus dulcis',e:'🌰',reg:'west_asia',prep:'100g crudas',
+    mac:{cal:579,prot:21.2,carbs:21.6,sug:4.4,fib:12.5,fat:49.9,sfat:3.8},
+    vit:{b1:.21,b2:.78,b3:3.62,b5:.47,b6:.14,b9:44,vc:0,ve:25.6},
+    min:{ca:264,fe:3.72,mg:270,ph:481,pot:733,na:1,zn:3.12,mn:2.18,se:4.1,cu:1.03},
+    nota:'Mayor concentración de Vitamina E de todos los alimentos comunes (170% VD). La almendra amarga silvestre contiene cianuro; la domesticación seleccionó las variedades dulces. California produce el 80% de las almendras mundiales.',
+    usos:['Leche de almendra','Marzipán','Repostería','Granola','Aceite']},
+
+  datil:{n:'Dátil',s:'Phoenix dactylifera',e:'🌴',reg:'west_asia',prep:'100g seco',
+    mac:{cal:282,prot:2.5,carbs:75.0,sug:63.4,fib:8.0,fat:.4,sfat:.03},
+    vit:{b1:.05,b2:.07,b3:1.27,b5:.59,b6:.25,b9:15,vc:0,ve:.05,vk:2.7},
+    min:{ca:64,fe:1.02,mg:54,ph:62,pot:696,na:2,zn:.44,mn:.30},
+    nota:'Fuente calórica concentrada del desierto, que se conserva meses sin refrigeración. Cultivado en Mesopotamia hace más de 7,000 años. Es el árbol más mencionado en el Corán y esencial en la gastronomía árabe e iraní.',
+    usos:['Fruta seca','Dulces árabes','Energético natural','Sirope de dátil','Rellenos']},
+
+  // ── ASIA CENTRAL ──────────────────────────────────
+  manzana:{n:'Manzana',s:'Malus domestica',e:'🍎',reg:'central_asia',prep:'100g fresca con piel',
+    mac:{cal:52,prot:.3,carbs:13.8,sug:10.4,fib:2.4,fat:.2,sfat:.03},
+    vit:{va:3,b1:.02,b2:.03,b3:.09,b5:.06,b6:.04,b9:3,vc:4.6,ve:.18,vk:2.2},
+    min:{ca:6,fe:.12,mg:5,ph:11,pot:107,na:1,zn:.04,mn:.04},
+    nota:'El ancestro silvestre (Malus sieversii) aún crece en los bosques de Kazajistán. La pectina (fibra soluble) alimenta bacterias probióticas y reduce el colesterol. El dicho "an apple a day keeps the doctor away" surgió en Gales en el s. XIX.',
+    usos:['Fruta fresca','Sidra','Mermeladas','Tartas','Vinagre de manzana']},
+
+  zanahoria:{n:'Zanahoria',s:'Daucus carota',e:'🥕',reg:'central_asia',prep:'100g cocida',
+    mac:{cal:35,prot:.8,carbs:8.2,sug:3.4,fib:3.0,fat:.2,sfat:.03},
+    vit:{va:852,b1:.07,b2:.06,b3:1.09,b5:.23,b6:.18,b9:14,vc:3.6,ve:1.03,vk:13.7},
+    min:{ca:30,fe:.34,mg:10,ph:30,pot:235,na:58,zn:.2,mn:.14},
+    nota:'Las zanahorias originales eran moradas — el naranja fue seleccionado en Holanda en el s. XVII en honor a la Casa de Orange. Una sola zanahoria cocida aporta el 95% del VD de Vitamina A. El betacaroteno se absorbe mejor con grasa.',
+    usos:['Cruda','Guisos','Jugos','Tartas de zanahoria','Hummus']},
+
+  espinaca:{n:'Espinaca',s:'Spinacia oleracea',e:'🥬',reg:'central_asia',prep:'100g cocida',
+    mac:{cal:23,prot:2.97,carbs:3.75,sug:.4,fib:2.4,fat:.26,sfat:.04},
+    vit:{va:524,b1:.09,b2:.21,b3:.49,b5:.15,b6:.24,b9:146,vc:9.8,ve:2.08,vk:493},
+    min:{ca:136,fe:3.57,mg:87,ph:56,pot:466,na:70,zn:.76,mn:.93},
+    nota:'Una porción de espinaca cocida aporta 4× el VD de Vitamina K (coagulación y salud ósea). El hierro no-hemo se absorbe mejor con Vitamina C. Originaria de Persia (Irán), llegó a Europa en el s. XI a través de Al-Ándalus.',
+    usos:['Ensaladas','Salteada','Quiche','Sopa de espinaca','Rellenos']},
+
+  melon:{n:'Melón',s:'Cucumis melo',e:'🍈',reg:'central_asia',prep:'100g cantalupo fresco',
+    mac:{cal:34,prot:.8,carbs:8.2,sug:7.9,fib:.9,fat:.2,sfat:.05},
+    vit:{va:169,b1:.04,b2:.02,b3:.73,b5:.10,b6:.07,b9:21,vc:36.7,ve:.05,vk:2.9},
+    min:{ca:9,fe:.21,mg:12,ph:15,pot:267,na:16,zn:.18,mn:.04},
+    nota:'90% agua, excelente para hidratación en climas cálidos. Existen más de 100 variedades: cantalupo, honeydew, galia, sharlyn, piel de sapo. Las semillas también son comestibles y ricas en grasas insaturadas.',
+    usos:['Fruta fresca','Ensaladas','Batidos','Con jamón serrano','Granita']},
+
+  // ── ASIA DEL SUR ──────────────────────────────────
+  mango:{n:'Mango',s:'Mangifera indica',e:'🥭',reg:'south_asia',prep:'100g fresco',
+    mac:{cal:60,prot:.8,carbs:15.0,sug:13.7,fib:1.6,fat:.4,sfat:.09},
+    vit:{va:54,b1:.03,b2:.04,b3:.67,b5:.20,b6:.12,b9:43,vc:36.4,ve:.9,vk:4.2},
+    min:{ca:11,fe:.16,mg:10,ph:14,pot:168,na:1,zn:.09,mn:.06},
+    nota:'Fruta tropical más consumida del mundo. Árbol nacional de India, Pakistán y Bangladesh. La mangiferina es un antioxidante único con propiedades antiinflamatorias y antidiabéticas. India produce el 40% de la cosecha mundial.',
+    usos:['Fruta fresca','Jugos','Chutney','Lassi','Curry de mango verde']},
+
+  arroz:{n:'Arroz Blanco',s:'Oryza sativa',e:'🍚',reg:'south_asia',prep:'100g cocido',
+    mac:{cal:130,prot:2.7,carbs:28.2,sug:0,fib:.4,fat:.3,sfat:.08},
+    vit:{b1:.02,b2:.01,b3:.40,b5:.40,b6:.05,b9:3},
+    min:{ca:10,fe:.20,mg:12,ph:43,pot:35,na:1,zn:.49,mn:.47},
+    nota:'Alimento básico de más de la mitad de la humanidad. Domesticado de forma independiente en el río Yangtze (China) y en el subcontinente indio hace ~7,000 años. El arroz integral conserva el salvado: más fibra, vitaminas B y minerales.',
+    usos:['Arroz cocido','Sushi','Arroz frito','Arroz con leche','Harina de arroz']},
+
+  coco:{n:'Coco',s:'Cocos nucifera',e:'🥥',reg:'southeast_asia',prep:'100g pulpa fresca',
+    mac:{cal:354,prot:3.3,carbs:15.2,sug:6.2,fib:9.0,fat:33.5,sfat:29.7},
+    vit:{b1:.07,b2:.02,b3:.54,b5:.30,b6:.05,b9:26,vc:3.3,ve:.24,vk:.2},
+    min:{ca:14,fe:2.43,mg:32,ph:113,pot:356,na:20,zn:1.1,mn:1.5,se:10.1,cu:.44},
+    nota:'Sus triglicéridos de cadena media (MCT) se metabolizan diferente a otras grasas y tienen propiedades antimicrobianas. Los polinesios dispersaron el coco por todo el Pacífico. El agua de coco es el suero de rehidratación de la naturaleza.',
+    usos:['Leche de coco','Aceite','Agua de coco','Rallado','Harina de coco']},
+
+  jengibre:{n:'Jengibre',s:'Zingiber officinale',e:'🌱',reg:'south_asia',prep:'100g fresco',
+    mac:{cal:80,prot:1.8,carbs:17.8,sug:1.7,fib:2.0,fat:.8,sfat:.2},
+    vit:{b1:.03,b2:.03,b3:.75,b5:.20,b6:.16,b9:11,vc:5.0,ve:.26},
+    min:{ca:16,fe:.60,mg:43,ph:34,pot:415,na:13,zn:.34,mn:.23},
+    nota:'El gingerol tiene propiedades antiinflamatorias y antinauseosas probadas clínicamente para el embarazo y la quimioterapia. Fue uno de los primeros artículos en el comercio Asia-Europa — en Roma del s. I ya se vendía en el mercado.',
+    usos:['Té de jengibre','Condimento','Galletas de jengibre','Cerveza de jengibre']},
+
+  curcuma:{n:'Cúrcuma',s:'Curcuma longa',e:'🌿',reg:'south_asia',prep:'100g polvo',
+    mac:{cal:354,prot:7.8,carbs:64.9,sug:3.2,fib:21.1,fat:9.9,sfat:3.1},
+    vit:{b1:.15,b2:.23,b3:5.14,b5:.54,b6:1.80,b9:39,vc:25.9,ve:3.10},
+    min:{ca:183,fe:41.4,mg:193,ph:268,pot:2080,na:27,zn:4.35,mn:7.83,se:6.2,cu:.60},
+    nota:'La curcumina tiene más estudios científicos que cualquier otro compuesto vegetal. Se absorbe mejor con piperina (pimienta negra) y grasa. Su color amarillo es sagrado en la cultura hindú; tiñe la túnica de los monjes budistas.',
+    usos:['Curry','Leche dorada','Tintes naturales','Medicina ayurvédica','Colorante']},
+
+  pimienta:{n:'Pimienta Negra',s:'Piper nigrum',e:'⚫',reg:'south_asia',prep:'100g molida',
+    mac:{cal:251,prot:10.4,carbs:63.9,sug:.6,fib:25.3,fat:3.3,sfat:.98},
+    vit:{b1:.11,b2:.18,b3:1.14,b6:.29,b9:17,ve:1.04,vk:163},
+    min:{ca:443,fe:9.71,mg:171,ph:158,pot:1329,na:20,zn:1.19,mn:12.75,se:4.9},
+    nota:'El "oro negro" de la Edad Media, tan valiosa que se usaba como moneda. La búsqueda de una ruta directa a las especias de India motivó a Colón y Vasco da Gama. La piperina aumenta la absorción de curcumina hasta un 2000%.',
+    usos:['Condimento universal','Marinadas','Salsas','Medicina ayurvédica']},
+
+  // ── ASIA ORIENTAL ─────────────────────────────────
+  soya:{n:'Soya / Soja',s:'Glycine max',e:'🫘',reg:'east_asia',prep:'100g cocida',
+    mac:{cal:147,prot:16.6,carbs:8.4,sug:3.0,fib:6.0,fat:8.0,sfat:1.2},
+    vit:{b1:.16,b2:.28,b3:.40,b5:.15,b6:.10,b9:54,vc:1.7,ve:.35,vk:33},
+    min:{ca:102,fe:5.14,mg:86,ph:245,pot:515,na:1,zn:.99,mn:.82,se:7.3},
+    nota:'La "vaca vegetal": 16.6g de proteína/100g con perfil de aminoácidos completo. Domesticada en China hace ~5,000 años. Hoy Brasil y EEUU producen el 80% mundial, en gran parte para alimentar ganado.',
+    usos:['Tofu','Leche de soya','Miso','Tempeh','Salsa de soja','Edamame']},
+
+  naranja:{n:'Naranja / Mandarina',s:'Citrus sinensis',e:'🍊',reg:'east_asia',prep:'100g fresca',
+    mac:{cal:47,prot:.9,carbs:11.8,sug:9.4,fib:2.4,fat:.1,sfat:.01},
+    vit:{va:11,b1:.09,b2:.04,b3:.28,b5:.25,b6:.06,b9:30,vc:53.2,ve:.18},
+    min:{ca:40,fe:.10,mg:10,ph:14,pot:181,na:0,zn:.07,mn:.03},
+    nota:'Híbrido entre mandarina y pomelo creado en Asia del Sur/Sureste. La Vitamina C de los cítricos previno el escorbuto en los marineros europeos del s. XV. 100g cubre el 59% del VD de Vitamina C.',
+    usos:['Fruta fresca','Jugo','Mermelada','Piel rallada','Vinagre']},
+
+  durazno:{n:'Durazno / Melocotón',s:'Prunus persica',e:'🍑',reg:'east_asia',prep:'100g fresco',
+    mac:{cal:39,prot:.9,carbs:9.5,sug:8.4,fib:1.5,fat:.3,sfat:.02},
+    vit:{va:16,b1:.02,b2:.03,b3:.81,b5:.15,b6:.03,b9:4,vc:6.6,ve:.73,vk:2.6},
+    min:{ca:6,fe:.25,mg:9,ph:20,pot:190,na:0,zn:.17,mn:.06},
+    nota:'"Persica" porque los griegos creyeron que era persa (llegó via la Ruta de la Seda). Domesticado en China hace ~8,000 años. China produce aún el 60% de la cosecha mundial. Rico en betacaroteno y vitamina C.',
+    usos:['Fruta fresca','Mermeladas','Jugos','Tartas','Conservas']},
+
+  te:{n:'Té',s:'Camellia sinensis',e:'🍵',reg:'east_asia',prep:'100ml infusión',
+    mac:{cal:1,prot:0,carbs:.2,sug:0,fib:0,fat:0,sfat:0},
+    vit:{b2:.01,b3:.03},
+    min:{mg:1,pot:37,mn:.5},
+    nota:'Segunda bebida más consumida del mundo. Las catequinas del té verde (especialmente EGCG) son de los antioxidantes más potentes conocidos en alimentos. Cultivado en Yunnan, China, hace más de 5,000 años. La Ceremonia del Té es Patrimonio Cultural Inmaterial del Japón.',
+    usos:['Té verde','Té negro','Matcha','Kombucha','Infusiones frías']},
+
+  // ── SUDESTE ASIÁTICO ──────────────────────────────
+  banana:{n:'Banana / Plátano',s:'Musa acuminata',e:'🍌',reg:'southeast_asia',prep:'100g fresca',
+    mac:{cal:89,prot:1.1,carbs:22.8,sug:12.2,fib:2.6,fat:.3,sfat:.11},
+    vit:{va:3,b1:.03,b2:.07,b3:.67,b5:.33,b6:.37,b9:20,vc:8.7,ve:.10,vk:.5},
+    min:{ca:5,fe:.26,mg:27,ph:22,pot:358,na:1,zn:.15,mn:.27},
+    nota:'La vitamina B6 (22% VD) es clave para el metabolismo neurológico. El almidón resistente del plátano verde actúa como prebiótico. Los polinesios lo dispersaron por el Pacífico; llegó a América con la colonización europea.',
+    usos:['Fruta fresca','Tostones / plátanos fritos','Chips','Pan de banana','Batidos']},
+
+  // ── ÁFRICA ORIENTAL ───────────────────────────────
+  cafe:{n:'Café',s:'Coffea arabica',e:'☕',reg:'east_africa',prep:'100ml infusión',
+    mac:{cal:2,prot:.3,carbs:0,sug:0,fib:0,fat:0,sfat:0},
+    vit:{b2:.01,b3:.49,b5:.26},
+    min:{mg:7,pot:116,na:5,mn:.05},
+    nota:'Segunda bebida más consumida del mundo. El ácido clorogénico protege contra diabetes tipo 2, Parkinson y cirrosis hepática. Originario de Etiopía, descubierto según la leyenda por el pastor Kaldi en el s. IX al ver sus cabras energizadas.',
+    usos:['Espresso','Filtrado','Café frío','Café de olla','Capuchino']},
+
+  sesamo:{n:'Sésamo / Ajonjolí',s:'Sesamum indicum',e:'🌿',reg:'east_africa',prep:'100g semillas crudas',
+    mac:{cal:573,prot:17.7,carbs:23.5,sug:.3,fib:11.8,fat:49.7,sfat:7.0},
+    vit:{b1:1.09,b2:.25,b3:4.52,b5:.05,b6:.79,b9:97,ve:.25},
+    min:{ca:975,fe:14.55,mg:351,ph:629,pot:468,na:11,zn:7.75,mn:2.46,se:34.4,cu:4.08},
+    nota:'Mayor fuente de calcio entre todos los alimentos no lácteos (975mg/100g = 97% VD). Extraordinariamente rico en cobre (453% VD), zinc y hierro. Base del tahini y hummus. Domesticado hace ~5,500 años en África Oriental.',
+    usos:['Aceite de sésamo','Tahini','Halvah','Decoración de pan','Hummus']},
+
+  // ── ÁFRICA OCCIDENTAL ─────────────────────────────
+  sorgo:{n:'Sorgo',s:'Sorghum bicolor',e:'🌾',reg:'west_africa',prep:'100g grano cocido',
+    mac:{cal:329,prot:10.6,carbs:72.1,sug:2.3,fib:6.3,fat:3.5,sfat:.5},
+    vit:{b1:.24,b2:.14,b3:2.93,b5:.35,b6:.44,b9:20,ve:.50},
+    min:{ca:13,fe:3.36,mg:165,ph:287,pot:350,na:2,zn:1.67,mn:1.59,se:12.2},
+    nota:'Quinto cereal más producido del mundo. Sin gluten; alternativa para celíacos. Resistente a la sequía extrema, es el cultivo más crítico para la seguridad alimentaria del Sahel ante el cambio climático.',
+    usos:['Harina','Ugali','Cerveza de sorgo','Pienso animal','Bioetanol']},
+
+  sandia:{n:'Sandía',s:'Citrullus lanatus',e:'🍉',reg:'west_africa',prep:'100g fresca',
+    mac:{cal:30,prot:.6,carbs:7.6,sug:6.2,fib:.4,fat:.2,sfat:.02},
+    vit:{va:28,b1:.03,b2:.02,b3:.18,b5:.22,b6:.04,b9:3,vc:8.1,ve:.05,vk:.1},
+    min:{ca:7,fe:.24,mg:10,ph:11,pot:112,na:1,zn:.10,mn:.04},
+    nota:'91% agua, ideal para hidratación. Rica en licopeno (8mg/100g — más que el tomate). La L-citrulina mejora la circulación. Cultivada en Egipto hace más de 5,000 años; aparece en pinturas de tumbas del Imperio Antiguo.',
+    usos:['Fruta fresca','Jugos','Granita','Semillas tostadas']},
+};
+
+// ═══════════════════════════════════════════════════════
+// REGION DATA — 18 regiones con descripción completa
+// ═══════════════════════════════════════════════════════
+const REG={
+  mesoamerica:{name:'Mesoamérica',en:'México & Centroamérica',ico:'🌽',col:'#c84b00',
+    desc:'Guatemala y México forman el corazón de Mesoamérica, uno de los centros de diversidad agrícola más importantes del planeta. Esta región domesticó el maíz, el frijol, el chile, el cacao y el aguacate —alimentos que hoy son base de la dieta de millones. Los pueblos mayas, aztecas y zapotecas desarrollaron sofisticados sistemas agrícolas como la milpa, la chinampa y las terrazas de cultivo. Guatemala conserva una extraordinaria diversidad de variedades nativas gracias a las comunidades guardianas de semillas del altiplano de Sololá.',
+    crops:[
+      {e:'🌽',n:'Maíz',s:'Zea mays',id:'maiz'},
+      {e:'🫘',n:'Frijol',s:'Phaseolus vulgaris',id:'frijol'},
+      {e:'🌶️',n:'Chile',s:'Capsicum annuum',id:'chile'},
+      {e:'🥑',n:'Aguacate',s:'Persea americana',id:'aguacate'},
+      {e:'🍅',n:'Tomate',s:'Solanum lycopersicum',id:'tomate'},
+      {e:'🎃',n:'Calabaza',s:'Cucurbita pepo',id:'calabaza'},
+      {e:'🍫',n:'Cacao',s:'Theobroma cacao',id:'cacao'},
+      {e:'🌿',n:'Vainilla',s:'Vanilla planifolia',id:'vainilla'},
+      {e:'🍈',n:'Papaya',s:'Carica papaya',id:'papaya'},
+      {e:'🍠',n:'Camote',s:'Ipomoea batatas',id:'camote'},
+      {e:'🥬',n:'Chayote / Güisquil',s:'Sechium edule',id:'chayote'},
+      {e:'☁️',n:'Algodón',s:'Gossypium hirsutum'},
+      {e:'🌿',n:'Tabaco',s:'Nicotiana tabacum'},
+    ], extra:true},
+
+  north_america:{name:'Norteamérica',en:'North America',ico:'🫐',col:'#d46a2a',
+    desc:'Los bosques y praderas de Norteamérica dieron origen a un número reducido pero muy valioso de cultivos. Los pueblos nativos de las Grandes Llanuras domesticaron el girasol hace más de 5,000 años —hoy uno de los principales cultivos oleaginosos mundiales. Los arándanos (azul y rojo) son exclusivamente norteamericanos, sin equivalente silvestre en ningún otro continente. Sus antocianinas reducen el estrés oxidativo y mejoran la memoria. La nuez pecana y el arándano rojo completan el aporte único de esta región.',
+    crops:[
+      {e:'🫐',n:'Arándano azul',s:'Vaccinium corymbosum',id:'arandano'},
+      {e:'🌻',n:'Girasol (semilla)',s:'Helianthus annuus',id:'girasol'},
+      {e:'🔴',n:'Arándano rojo',s:'Vaccinium macrocarpon'},
+      {e:'🌰',n:'Nuez pecana',s:'Carya illinoinensis'},
+    ]},
+
+  caribbean:{name:'El Caribe',en:'Caribbean',ico:'🌴',col:'#0096c7',
+    desc:'El Caribe fue tanto lugar de origen de cultivos propios como zona de diversificación de plantas llegadas de Mesoamérica y Suramérica. El ají caballero (Capsicum chinense — habanero, scotch bonnet) se originó y diversificó aquí, convirtiéndose en uno de los pimientos más picantes del mundo por su excepcional concentración de capsaicina. La guayaba y el mamey sapote son frutas de esta región con alta densidad nutricional. La biodiversidad genética del Caribe es patrimonio crucial para la horticultura tropical global.',
+    crops:[
+      {e:'🌶️',n:'Ají caballero / Habanero',s:'Capsicum chinense'},
+      {e:'🍐',n:'Guayaba',s:'Psidium guajava'},
+      {e:'🍑',n:'Mamey sapote',s:'Pouteria sapota'},
+      {e:'🌱',n:'Noni',s:'Morinda citrifolia'},
+    ]},
+
+  andes:{name:'Los Andes',en:'Andean South America',ico:'🥔',col:'#7a5012',
+    desc:'Los Andes suramericanos son uno de los centros de origen más biodiversos del planeta, con cultivos únicos adaptados a altitudes extremas. La papa fue domesticada hace ~10,000 años a orillas del Lago Titicaca y las comunidades andinas conservan más de 3,000 variedades nativas. La quinoa, el maní, la kiwicha (amaranto), la oca, el olluco y la mashua son alimentos únicamente andinos cuya riqueza nutricional la ciencia moderna apenas está reconociendo como clave para la seguridad alimentaria futura ante el cambio climático.',
+    crops:[
+      {e:'🥔',n:'Papa / Patata',s:'Solanum tuberosum',id:'papa'},
+      {e:'🌾',n:'Quinoa',s:'Chenopodium quinoa',id:'quinoa'},
+      {e:'🥜',n:'Maní / Cacahuate',s:'Arachis hypogaea',id:'mani'},
+      {e:'🌶️',n:'Ají amarillo',s:'Capsicum baccatum'},
+      {e:'🌿',n:'Kiwicha / Amaranto',s:'Amaranthus caudatus'},
+      {e:'🧅',n:'Olluco',s:'Ullucus tuberosus'},
+      {e:'🍠',n:'Mashua',s:'Tropaeolum tuberosum'},
+      {e:'🌱',n:'Coca',s:'Erythroxylum coca'},
+    ]},
+
+  tropical_sa:{name:'Amazonia',en:'Tropical South America',ico:'🍍',col:'#2d6a4f',
+    desc:'La Amazonia es la mayor selva tropical del mundo y un reservorio extraordinario de biodiversidad alimentaria. La yuca (mandioca) fue domesticada aquí hace más de 8,000 años y hoy es el cuarto cultivo más importante para el mundo en desarrollo. El cacao silvestre amazónico es el ancestro genético de todo el chocolate del planeta, y el maní tiene raíces andino-amazónicas. Frutas como el açaí, el guaraná, la nuez de Brasil y la piña completan una despensa vegetal sin paralelo, muchos de cuyos ingredientes están siendo redescubiertos como superalimentos.',
+    crops:[
+      {e:'🍠',n:'Yuca / Mandioca',s:'Manihot esculenta',id:'yuca'},
+      {e:'🥜',n:'Maní',s:'Arachis hypogaea',id:'mani'},
+      {e:'🍍',n:'Piña / Ananás',s:'Ananas comosus',id:'pina'},
+      {e:'🍫',n:'Cacao',s:'Theobroma cacao',id:'cacao'},
+      {e:'🌱',n:'Guaraná',s:'Paullinia cupana'},
+      {e:'🫐',n:'Açaí',s:'Euterpe oleracea',id:'acai'},
+      {e:'🌰',n:'Nuez de Brasil',s:'Bertholletia excelsa'},
+    ]},
+
+  temp_sa:{name:'Am. del Sur Templada',en:'Temperate South America',ico:'🍓',col:'#4a7c59',
+    desc:'Las zonas templadas de Sudamérica —Argentina, Chile, Uruguay y el sur de Brasil— aportaron la fresa moderna al mundo. La fresa actual (Fragaria ananassa) es un híbrido creado en Francia en el s. XVIII entre la fresa chilena (Fragaria chiloensis) y la de Virginia (EE.UU.); sin el genoma sudamericano no existiría el fruto grande y jugoso que conocemos. La yerba mate, bebida ancestral de los pueblos Guaraní, hoy se consume en más de 50 países. Los polinesios llevaron el camote andino al Pacífico antes del contacto europeo, confirmado por ADN en 2020.',
+    crops:[
+      {e:'🍓',n:'Frutilla / Fresa',s:'Fragaria chiloensis',id:'fresa'},
+      {e:'🍵',n:'Yerba mate',s:'Ilex paraguariensis'},
+      {e:'🫐',n:'Maqui',s:'Aristotelia chilensis'},
+    ]},
+
+  europe:{name:'Europa',en:'Northwestern & Southwestern Europe',ico:'🥦',col:'#4361ee',
+    desc:'Europa contribuyó principalmente con cereales adaptados al frío y con una notable diversidad de brásicas. La avena y el centeno surgieron como "malas hierbas" en campos de trigo y cebada, hasta que se reconoció su excepcional perfil de fibra soluble. Toda la familia Brassica oleracea —brócoli, coliflor, repollo, kale, coles de Bruselas, romanesco— proviene de una sola especie moldeada por siglos de selección humana. La remolacha azucarera, de origen europeo, provee hoy cerca del 40% del azúcar mundial.',
+    crops:[
+      {e:'🌾',n:'Avena',s:'Avena sativa',id:'avena'},
+      {e:'🌾',n:'Centeno',s:'Secale cereale',id:'centeno'},
+      {e:'🥦',n:'Brócoli / Col',s:'Brassica oleracea',id:'brocoli'},
+      {e:'🟣',n:'Remolacha azucarera',s:'Beta vulgaris'},
+      {e:'🌿',n:'Lúpulo',s:'Humulus lupulus'},
+      {e:'🌿',n:'Apio',s:'Apium graveolens'},
+    ]},
+
+  mediterranean:{name:'Mediterráneo y Creciente Fértil',en:'Mediterranean & Near East',ico:'🫒',col:'#1a7aad',
+    desc:'El Mediterráneo y el "Creciente Fértil" (Turquía, Siria, Irak, Irán) fue el escenario de la primera gran revolución agrícola de la humanidad, hace más de 10,000 años. El trigo y la cebada domesticados aquí transformaron a los humanos de nómadas en agricultores sedentarios, posibilitando las primeras ciudades. La oliva, la vid, el higo y las legumbres (lentejas, garbanzos) definen la dieta mediterránea reconocida por la UNESCO. Esta región también aportó el ajo, la cebolla, la granada y la mostaza, ingredientes fundamentales de la gastronomía global.',
+    crops:[
+      {e:'🌾',n:'Trigo',s:'Triticum aestivum',id:'trigo'},
+      {e:'🌾',n:'Cebada',s:'Hordeum vulgare'},
+      {e:'🫘',n:'Lentejas',s:'Lens culinaris',id:'lenteja'},
+      {e:'🟡',n:'Garbanzos',s:'Cicer arietinum',id:'garbanzo'},
+      {e:'🫒',n:'Aceituna',s:'Olea europaea',id:'aceituna'},
+      {e:'🍇',n:'Uva / Vid',s:'Vitis vinifera',id:'uva'},
+      {e:'🍇',n:'Higo',s:'Ficus carica',id:'higo'},
+      {e:'🌰',n:'Avellana',s:'Corylus avellana'},
+      {e:'🍎',n:'Granada',s:'Punica granatum'},
+    ]},
+
+  west_africa:{name:'África Occidental',en:'West Africa',ico:'🌴',col:'#c8a025',
+    desc:'África Occidental es cuna de cereales resistentes que alimentan a miles de millones en zonas áridas. El sorgo y el mijo perlado, domesticados hace más de 5,000 años, son fundamentales para la seguridad alimentaria del Sahel y críticos ante el calentamiento global. El aceite de palma (Elaeis guineensis), originario de los bosques de Nigeria, es hoy el aceite vegetal más producido del mundo, presente en casi la mitad de todos los productos procesados de supermercado. La sandía también tiene sus ancestros silvestres en esta región.',
+    crops:[
+      {e:'🌾',n:'Sorgo',s:'Sorghum bicolor',id:'sorgo'},
+      {e:'🌾',n:'Mijo perlado',s:'Pennisetum glaucum'},
+      {e:'🫘',n:'Caupí / Cowpea',s:'Vigna unguiculata'},
+      {e:'🌴',n:'Aceite de palma',s:'Elaeis guineensis'},
+      {e:'🍉',n:'Sandía',s:'Citrullus lanatus',id:'sandia'},
+      {e:'🍠',n:'Ñame africano',s:'Dioscorea cayenensis'},
+    ]},
+
+  central_africa:{name:'África Central',en:'Central Africa',ico:'🌿',col:'#6d9e3e',
+    desc:'Los bosques ecuatoriales del Congo y el Golfo de Guinea albergan los ancestros silvestres del plátano/banana y son un centro de diversificación del aceite de palma. La okra (quimbombó, Abelmoschus esculentus), originaria de esta región, llegó a América en los barcos de la trata esclavista y hoy es base del gumbo cajún de Luisiana y el callaloo antillano. La alta biodiversidad de esta zona la hace crucial para la conservación de recursos genéticos agrícolas que podrían ser vitales para enfrentar los desafíos alimentarios futuros.',
+    crops:[
+      {e:'🌴',n:'Palma de aceite',s:'Elaeis guineensis'},
+      {e:'🌿',n:'Okra / Quimbombó',s:'Abelmoschus esculentus'},
+      {e:'🍌',n:'Plátanos silvestres',s:'Musa spp.'},
+      {e:'🌱',n:'Cola',s:'Cola nitida'},
+    ]},
+
+  east_africa:{name:'África Oriental',en:'East Africa (Ethiopia & Horn)',ico:'☕',col:'#9b59b6',
+    desc:'Etiopía y el Cuerno de África son la cuna del café arábica (Coffea arabica), la variedad más fina del mundo. Según la leyenda, el pastor Kaldi descubrió el café en el s. IX al ver a sus cabras energizadas tras comer las bayas rojas. El sésamo, domesticado aquí hace más de 5,500 años, tiene la mayor concentración de calcio entre todos los alimentos no lácteos (975mg/100g). Etiopía también es centro de diversidad del sorgo y del tef (Eragrostis tef), cereal sin gluten base del injera, el pan esponjoso fermentado de la cocina etíope.',
+    crops:[
+      {e:'☕',n:'Café arábica',s:'Coffea arabica',id:'cafe'},
+      {e:'🌿',n:'Sésamo / Ajonjolí',s:'Sesamum indicum',id:'sesamo'},
+      {e:'🌾',n:'Sorgo',s:'Sorghum bicolor',id:'sorgo'},
+      {e:'🌾',n:'Tef',s:'Eragrostis tef'},
+      {e:'🍌',n:'Enset',s:'Ensete ventricosum'},
+    ]},
+
+  southern_africa:{name:'África Austral',en:'Southern Africa',ico:'🌱',col:'#c0392b',
+    desc:'El sur de África alberga los ancestros silvestres de la sandía (Citrullus colocynthis y C. lanatus), que fue domesticada en esta región antes de dispersarse por el mundo entero. El rooibos, arbusto endémico de la región de Cederberg en Sudáfrica, es una infusión sin cafeína que contiene la aspalatina —antioxidante único que no existe en ninguna otra planta del mundo— con propiedades antiinflamatorias documentadas y potencial protector contra la diabetes tipo 2. Esta región también conserva parientes silvestres de gramíneas forrajeras cruciales para la ganadería global.',
+    crops:[
+      {e:'🍉',n:'Sandía',s:'Citrullus lanatus',id:'sandia'},
+      {e:'🌿',n:'Rooibos',s:'Aspalathus linearis'},
+      {e:'🌿',n:'Buchu',s:'Agathosma betulina'},
+    ]},
+
+  west_asia:{name:'Asia Occidental',en:'West Asia (Near East)',ico:'🌾',col:'#f39c12',
+    desc:'Asia Occidental —Turquía, Siria, Irak, Irán, Arabia— fue junto con el Mediterráneo el primer gran centro de domesticación de cultivos del mundo. La "Medialuna Fértil" fue la cuna de las primeras ciudades, la escritura cuneiforme y la agricultura organizada, hace más de 10,000 años. Esta región aportó las frutas de hueso (cerezas, albaricoques, ciruelas, almendras), el ajo y la cebolla que sazonan cocinas de todo el mundo, el dátil —el árbol más mencionado en el Corán— y el pistacho. El Jardín del Edén de las tradiciones abrahámicas suele ubicarse en la confluencia del Tigris y el Éufrates.',
+    crops:[
+      {e:'🧄',n:'Ajo',s:'Allium sativum',id:'ajo'},
+      {e:'🧅',n:'Cebolla',s:'Allium cepa',id:'cebolla'},
+      {e:'🌰',n:'Almendra',s:'Prunus dulcis',id:'almendra'},
+      {e:'🍒',n:'Cereza',s:'Prunus avium'},
+      {e:'🍑',n:'Albaricoque',s:'Prunus armeniaca'},
+      {e:'🌴',n:'Dátil',s:'Phoenix dactylifera',id:'datil'},
+      {e:'🌿',n:'Pistacho',s:'Pistacia vera'},
+      {e:'🍎',n:'Granada',s:'Punica granatum'},
+    ]},
+
+  central_asia:{name:'Asia Central',en:'Central Asia',ico:'🍎',col:'#e74c3c',
+    desc:'Las montañas del Tian Shan en Kazajistán y Kirguistán conservan los últimos bosques de manzanos silvestres del planeta (Malus sieversii), ancestros directos de la manzana moderna. Esta región también dio al mundo la zanahoria (originalmente morada; el color naranja fue seleccionado por holandeses en el s. XVII), el melón, la espinaca y la alfalfa. La mítica Ruta de la Seda cruzaba estas tierras y fue la primera autopista global para el intercambio de semillas, frutas y especias entre Asia y Europa durante más de 1,500 años.',
+    crops:[
+      {e:'🍎',n:'Manzana',s:'Malus domestica',id:'manzana'},
+      {e:'🥕',n:'Zanahoria',s:'Daucus carota',id:'zanahoria'},
+      {e:'🥬',n:'Espinaca',s:'Spinacia oleracea',id:'espinaca'},
+      {e:'🍈',n:'Melón',s:'Cucumis melo',id:'melon'},
+      {e:'🌿',n:'Alfalfa',s:'Medicago sativa'},
+      {e:'🧅',n:'Chalota / Echalote',s:'Allium cepa var. aggregatum'},
+    ]},
+
+  south_asia:{name:'Asia del Sur',en:'South Asia (Indian Subcontinent)',ico:'🥭',col:'#e8814a',
+    desc:'El subcontinente indio es el mayor centro de diversidad de especias del mundo y uno de los dos centros independientes de domesticación del arroz (Oryza sativa subsp. indica). La pimienta negra, el cardamomo, la cúrcuma y el jengibre fueron tan codiciados en Europa medieval que motivaron las grandes expediciones del s. XV. Sin la búsqueda de especias indias, Colón no habría llegado a América. El mango es fruta sagrada en la cultura hindú y árbol nacional de India, Pakistán y Bangladesh simultáneamente.',
+    crops:[
+      {e:'🥭',n:'Mango',s:'Mangifera indica',id:'mango'},
+      {e:'🍚',n:'Arroz (indica)',s:'Oryza sativa subsp. indica',id:'arroz'},
+      {e:'🥥',n:'Coco',s:'Cocos nucifera',id:'coco'},
+      {e:'🌱',n:'Jengibre',s:'Zingiber officinale',id:'jengibre'},
+      {e:'🌿',n:'Cúrcuma',s:'Curcuma longa',id:'curcuma'},
+      {e:'⚫',n:'Pimienta negra',s:'Piper nigrum',id:'pimienta'},
+      {e:'🌿',n:'Cardamomo',s:'Elettaria cardamomum'},
+      {e:'🍆',n:'Berenjena',s:'Solanum melongena'},
+      {e:'🥒',n:'Pepino',s:'Cucumis sativus'},
+    ]},
+
+  east_asia:{name:'Asia Oriental',en:'East Asia (China, Japan, Korea)',ico:'🍵',col:'#e63946',
+    desc:'China, Japón y Corea conforman uno de los centros de domesticación agrícola más productivos de la historia humana. China domesticó la soya hace más de 5,000 años —hoy la mayor fuente proteica vegetal del planeta— y el té (Camellia sinensis), la segunda bebida más consumida del mundo. El arroz japónica, el durazno, la naranja, la mandarina y el kiwi también son originarios de esta región, que alimentó las civilizaciones más pobladas de la historia y desarrolló las terrazas de arroz inundadas hace más de 7,000 años.',
+    crops:[
+      {e:'🫘',n:'Soya / Soja',s:'Glycine max',id:'soya'},
+      {e:'🍚',n:'Arroz (japónica)',s:'Oryza sativa subsp. japonica',id:'arroz'},
+      {e:'🍑',n:'Durazno / Melocotón',s:'Prunus persica',id:'durazno'},
+      {e:'🍊',n:'Naranja / Mandarina',s:'Citrus sinensis',id:'naranja'},
+      {e:'🍵',n:'Té',s:'Camellia sinensis',id:'te'},
+      {e:'🥝',n:'Kiwi',s:'Actinidia deliciosa'},
+      {e:'🌾',n:'Mijo cola de zorro',s:'Setaria italica'},
+    ]},
+
+  southeast_asia:{name:'Sudeste Asiático',en:'Southeast Asia',ico:'🍌',col:'#06b68a',
+    desc:'El sudeste asiático es el origen del banano/plátano (Musa acuminata), uno de los tres cultivos más producidos del mundo. Los navegantes polinesios dispersaron el banano, el taro y el coco por todo el Pacífico hace milenios en una de las hazañas marineras más extraordinarias de la prehistoria. Las Islas Molucas (Indonesia) eran las únicas productoras mundiales de nuez moscada y clavo en el s. XV, convirtiéndose en epicentro de las guerras coloniales europeas. Holanda e Inglaterra libraron batallas navales por el monopolio de estas especias.',
+    crops:[
+      {e:'🍌',n:'Banana / Plátano',s:'Musa acuminata',id:'banana'},
+      {e:'🥥',n:'Coco',s:'Cocos nucifera',id:'coco'},
+      {e:'🌿',n:'Taro',s:'Colocasia esculenta'},
+      {e:'🌰',n:'Nuez moscada',s:'Myristica fragrans'},
+      {e:'🌿',n:'Clavo de olor',s:'Syzygium aromaticum'},
+      {e:'🍈',n:'Mangostán',s:'Garcinia mangostana'},
+      {e:'🍚',n:'Arroz glutinoso',s:'Oryza sativa var. glutinosa',id:'arroz'},
+    ]},
+
+  pacific:{name:'Pacífico / Oceanía',en:'Pacific Region, Australia & New Zealand',ico:'🥥',col:'#0096c7',
+    desc:'El Pacífico fue escenario de domesticaciones independientes del taro, el ñame del Pacífico y las primeras formas del coco. Los polinesios —los mejores navegantes de la prehistoria— detectaron el camote en Sudamérica hace al menos 1,000 años antes de la llegada europea y lo dispersaron por toda Oceanía; confirmado en 2020 por análisis de ADN. Australia y Nueva Zelanda aportan hoy el wattleseed (acacia) y otras plantas nativas que ganan creciente atención como superalimentos, además de ser grandes productores de kiwi y cereales.',
+    crops:[
+      {e:'🥥',n:'Coco',s:'Cocos nucifera',id:'coco'},
+      {e:'🌿',n:'Taro',s:'Colocasia esculenta'},
+      {e:'🍠',n:'Camote (diversificado)',s:'Ipomoea batatas',id:'camote'},
+      {e:'🌾',n:'Wattleseed (acacia)',s:'Acacia spp.'},
+    ]},
+};
+
+// ═══════════════════════════════════════════════════════
+// MESO MINI-CARDS CONFIG
+// ═══════════════════════════════════════════════════════
+const MCARDS=[
+  {id:'maiz',bars:[{l:'Calorías',v:86,m:500,c:'#e8814a',u:'kcal'},{l:'Proteína',v:3.2,m:30,c:'#52b788',u:'g'},{l:'Carbohidratos',v:18.7,m:100,c:'#f4d58d',u:'g'},{l:'Fibra',v:2.0,m:25,c:'#a8dadc',u:'g'},{l:'B3 Niacina',v:1.77,m:16,c:'#c77dff',u:'mg'}],badges:['Nixtamalizable','Base energética','Gluten-free']},
+  {id:'frijol',bars:[{l:'Calorías',v:132,m:500,c:'#e8814a',u:'kcal'},{l:'Proteína',v:8.9,m:50,c:'#52b788',u:'g'},{l:'Fibra',v:8.7,m:25,c:'#a8dadc',u:'g'},{l:'Hierro',v:2.1,m:18,c:'#e63946',u:'mg'},{l:'Folato B9',v:149,m:400,c:'#f4d58d',u:'µg'}],badges:['Alta proteína','Prebiótico','Hierro']},
+  {id:'aguacate',bars:[{l:'Calorías',v:160,m:500,c:'#e8814a',u:'kcal'},{l:'Grasa sana',v:14.7,m:78,c:'#52b788',u:'g'},{l:'Fibra',v:6.7,m:25,c:'#a8dadc',u:'g'},{l:'Potasio',v:485,m:4700,c:'#f4d58d',u:'mg'},{l:'Vitamina E',v:2.07,m:15,c:'#c77dff',u:'mg'}],badges:['Omegas','Corazón sano','Vitamina E']},
+  {id:'chile',bars:[{l:'Calorías',v:31,m:500,c:'#e8814a',u:'kcal'},{l:'Vitamina C',v:127.7,m:90,c:'#52b788',u:'mg'},{l:'Vitamina A',v:157,m:900,c:'#f4d58d',u:'µg'},{l:'B6',v:.51,m:1.7,c:'#a8dadc',u:'mg'},{l:'Capsaicina',v:8,m:10,c:'#e63946',u:'★'}],badges:['Vit.C × 3 naranja','Termogénico','Antioxidante']},
+  {id:'tomate',bars:[{l:'Calorías',v:18,m:500,c:'#e8814a',u:'kcal'},{l:'Vitamina C',v:13.7,m:90,c:'#52b788',u:'mg'},{l:'Licopeno',v:3.0,m:10,c:'#e63946',u:'mg'},{l:'Potasio',v:237,m:4700,c:'#f4d58d',u:'mg'},{l:'Vitamina A',v:42,m:900,c:'#c77dff',u:'µg'}],badges:['Bajo en cal.','Licopeno','Hidratante']},
+  {id:'cacao',bars:[{l:'Calorías',v:228,m:500,c:'#e8814a',u:'kcal'},{l:'Magnesio',v:499,m:420,c:'#52b788',u:'mg'},{l:'Hierro',v:13.9,m:18,c:'#e63946',u:'mg'},{l:'Potasio',v:1524,m:4700,c:'#f4d58d',u:'mg'},{l:'Zinc',v:6.81,m:11,c:'#c77dff',u:'mg'}],badges:['Mayor fuente Mg','Hierro 77%','Flavonoides']},
+  {id:'calabaza',bars:[{l:'Calorías',v:20,m:500,c:'#e8814a',u:'kcal'},{l:'Vitamina A',v:369,m:900,c:'#f4d58d',u:'µg'},{l:'Potasio',v:340,m:4700,c:'#52b788',u:'mg'},{l:'Vitamina E',v:1.06,m:15,c:'#a8dadc',u:'mg'},{l:'Hierro',v:.80,m:18,c:'#e63946',u:'mg'}],badges:['Betacaroteno','Muy baja cal.','Pepitas Zn']},
+  {id:'papaya',bars:[{l:'Calorías',v:43,m:500,c:'#e8814a',u:'kcal'},{l:'Vitamina C',v:61.8,m:90,c:'#52b788',u:'mg'},{l:'Vitamina A',v:47,m:900,c:'#f4d58d',u:'µg'},{l:'Folato B9',v:37,m:400,c:'#c77dff',u:'µg'},{l:'Papaína',v:7,m:10,c:'#a8dadc',u:'★'}],badges:['Digestiva','Vitamina C','Enzima papaína']},
+];
+
+// ═══════════════════════════════════════════════════════
+// UTILITY FUNCTIONS
+// ═══════════════════════════════════════════════════════
+function pct(v,ref){return Math.min(100,Math.round(v/ref*100));}
+function dvColor(p){return p>=50?'#059669':p>=25?'#16a34a':p>=10?'#f59e0b':'#9ca3af';}
+function dvClass(p){return p>=50?'dv3':p>=25?'dv2':p>=10?'dv1':'dv0';}
+function dvLabel(p){return p>=50?'Excelente':p>=25?'Rico en':p>=10?'Buena f.':'';}
+
+// Render crop icon (handles frijol special case)
+function renderIcon(crop){
+  if(crop.id==='frijol'||crop.e==='frijol'||(crop.s&&crop.s.includes('Phaseolus'))){
+    return BEAN_SVG;
+  }
+  return crop.e||'🌱';
+}
+function getCropIcon(d){
+  if(d&&(d.s||'').includes('Phaseolus')) return BEAN_SVG;
+  return d?d.e:'🌱';
+}
+
+// ═══════════════════════════════════════════════════════
+// OPEN MODAL — ficha nutricional completa
+// ═══════════════════════════════════════════════════════
+function openModal(id){
+  const d=CDB[id]; if(!d)return;
+  const rn=REG[d.reg];
+  document.getElementById('mIco').innerHTML=getCropIcon(d);
+  document.getElementById('mName').textContent=d.n;
+  document.getElementById('mSci').textContent=d.s;
+  const rEl=document.getElementById('mReg');
+  rEl.textContent=rn?rn.name:d.reg;
+  rEl.style.background=rn?rn.col:'#666';
+  document.getElementById('mPrep').textContent=`Por ${d.prep}`;
+
+  let html='';
+
+  // ── MACROS ──
+  html+=`<div class="m-sec">
+    <div class="m-sec-ttl" style="border-color:${rn?rn.col:'#888'}">🧱 Macronutrientes</div>
+    <div class="macro-grid">`;
+  [{l:'🔥 Calorías',v:d.mac.cal,r:DV.cal,u:'kcal',c:'#f97316',sub:false},
+   {l:'💪 Proteína',v:d.mac.prot,r:DV.prot,u:'g',c:'#22c55e',sub:false},
+   {l:'🌾 Carbohidratos',v:d.mac.carbs,r:DV.carbs,u:'g',c:'#eab308',sub:false},
+   {l:'&nbsp;&nbsp;└ Azúcares',v:d.mac.sug,r:DV.carbs,u:'g',c:'#f59e0b',sub:true},
+   {l:'&nbsp;&nbsp;└ Fibra dietética',v:d.mac.fib,r:DV.fib,u:'g',c:'#84cc16',sub:true},
+   {l:'🫒 Grasa total',v:d.mac.fat,r:DV.fat,u:'g',c:'#a78bfa',sub:false},
+   {l:'&nbsp;&nbsp;└ Grasa saturada',v:d.mac.sfat,r:DV.sfat,u:'g',c:'#c084fc',sub:true},
+  ].forEach(m=>{const p=pct(m.v,m.r);
+    html+=`<div class="macro-row${m.sub?' sub':''}">
+      <div class="macro-lbl">${m.l}</div>
+      <div class="macro-track"><div class="macro-fill" style="width:${p}%;background:${m.c}"></div></div>
+      <div class="macro-val"><b>${m.v}</b> ${m.u}</div>
+      <div class="macro-dv" style="color:${dvColor(p)}">${p}%</div>
+    </div>`;});
+  html+=`</div><div style="font-size:.6rem;color:#bbb;margin-top:.42rem;text-align:right">% del Valor Diario de Referencia (dieta 2000 kcal)</div></div>`;
+
+  // ── VITAMINAS ──
+  const vk=Object.keys(VNAMES).filter(k=>d.vit&&d.vit[k]>0);
+  if(vk.length){
+    html+=`<div class="m-sec">
+      <div class="m-sec-ttl" style="border-color:#f59e0b">🟡 Vitaminas</div>
+      <table class="micro-tbl">`;
+    vk.forEach(k=>{const v=d.vit[k],r=DV[k],p=pct(v,r),cl=dvClass(p),lbl=dvLabel(p),col=dvColor(p);
+      html+=`<tr>
+        <td class="mic-name">${VNAMES[k]}</td>
+        <td class="mic-val">${v} ${VUNITS[k]}</td>
+        <td class="mic-dv-cell">
+          <span class="mic-bar-wrap"><span class="mic-bar" style="width:${Math.min(100,p)}%;background:${col}"></span></span>
+          <span class="dv-pill ${cl}">${p}%${lbl?`<br><span style="font-size:.52rem">${lbl}</span>`:''}</span>
+        </td></tr>`;});
+    html+=`</table></div>`;}
+
+  // ── MINERALES ──
+  const mk=Object.keys(MNAMES).filter(k=>d.min&&d.min[k]>0);
+  if(mk.length){
+    html+=`<div class="m-sec">
+      <div class="m-sec-ttl" style="border-color:#38bdf8">⚗️ Minerales</div>
+      <table class="micro-tbl">`;
+    mk.forEach(k=>{const v=d.min[k],r=DV[k],p=pct(v,r),cl=dvClass(p),lbl=dvLabel(p),col=dvColor(p);
+      html+=`<tr>
+        <td class="mic-name">${MNAMES[k]}</td>
+        <td class="mic-val">${v} ${MUNITS[k]}</td>
+        <td class="mic-dv-cell">
+          <span class="mic-bar-wrap"><span class="mic-bar" style="width:${Math.min(100,p)}%;background:${col}"></span></span>
+          <span class="dv-pill ${cl}">${p}%${lbl?`<br><span style="font-size:.52rem">${lbl}</span>`:''}</span>
+        </td></tr>`;});
+    html+=`</table></div>`;}
+
+  // ── NOTA CULTURAL + USOS ──
+  if(d.nota||d.usos){
+    html+=`<div class="m-sec">
+      <div class="m-sec-ttl" style="border-color:${rn?rn.col:'#888'}">📝 Contexto cultural</div>`;
+    if(d.nota) html+=`<div class="note-box">${d.nota}</div>`;
+    if(d.usos&&d.usos.length)
+      html+=`<div style="display:flex;flex-wrap:wrap;gap:.28rem;margin-top:.65rem">
+        ${d.usos.map(u=>`<span class="use-tag">🍽️ ${u}</span>`).join('')}</div>`;
+    html+=`</div>`;}
+
+  document.getElementById('mBody').innerHTML=html;
+  document.getElementById('modal').classList.add('vis');
+  document.body.style.overflow='hidden';
+}
+
+function closeModal(){
+  document.getElementById('modal').classList.remove('vis');
+  document.body.style.overflow='';
+}
+document.getElementById('mClose').addEventListener('click',closeModal);
+document.getElementById('modal').addEventListener('click',e=>{
+  if(e.target===document.getElementById('modal'))closeModal();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+
+// ═══════════════════════════════════════════════════════
+// SELECT REGION — actualiza mapa, panel y sidebar
+// ═══════════════════════════════════════════════════════
+function selectRegion(id){
+  document.querySelectorAll('.rzone,.rpin,.rbtn').forEach(el=>el.classList.remove('on'));
+  const data=REG[id]; if(!data)return;
+  document.querySelectorAll(`[data-r="${id}"]`).forEach(el=>el.classList.add('on'));
+  document.querySelectorAll(`.rbtn[data-r="${id}"]`).forEach(el=>el.classList.add('on'));
+
+  // Populate summary panel
+  document.getElementById('dpIco').innerHTML=data.ico;
+  document.getElementById('dpTit').textContent=data.name;
+  document.getElementById('dpEn').textContent=data.en;
+  const shortDesc=(data.desc||'').substring(0,220)+'…';
+  document.getElementById('dpFact').textContent=shortDesc;
+
+  // Crop chips
+  const cw=document.getElementById('dpCrops');
+  cw.innerHTML=data.crops.map(c=>{
+    const hd=c.id&&CDB[c.id];
+    const icon=renderIcon(c);
+    return`<div class="chip${hd?' hd':''}" ${hd?`data-crop="${c.id}"`:''}
+      style="cursor:${hd?'pointer':'default'}">
+      <span class="ce">${icon}</span>
+      <span class="cn">${c.n}</span>
+      <span class="cs">${c.s}</span>
+      ${hd?'<span style="font-size:.55rem;color:#c86020;margin-left:.2rem">📊</span>':''}
+    </div>`;
+  }).join('');
+  cw.querySelectorAll('.chip.hd').forEach(ch=>
+    ch.addEventListener('click',()=>openModal(ch.dataset.crop)));
+
+  // Link to section
+  document.getElementById('dpExtra').innerHTML=`
+    <a class="meso-go" href="#sec-${id}" onclick="
+      document.getElementById('sec-${id}').scrollIntoView({behavior:'smooth'});
+      return false;">
+      ${data.ico} Ver sección completa ↓
+    </a>`;
+
+  const dp=document.getElementById('dp');
+  dp.style.borderTop=`4px solid ${data.col}`;
+  dp.querySelector('.dp-hdr').style.background=`linear-gradient(135deg,${data.col}22,transparent)`;
+  dp.classList.add('vis');
+  setTimeout(()=>dp.scrollIntoView({behavior:'smooth',block:'nearest'}),100);
+}
+
+// ═══════════════════════════════════════════════════════
+// BUILD ALL REGIONAL SECTIONS
+// ═══════════════════════════════════════════════════════
+function buildSections(){
+  const container=document.getElementById('all-regions');
+  Object.entries(REG).forEach(([id,r])=>{
+    const sec=document.createElement('section');
+    sec.id=`sec-${id}`;
+    sec.className='reg-section'+(id==='mesoamerica'?' meso-feat':'');
+
+    if(id==='mesoamerica'){
+      sec.innerHTML=`
+        <div class="reg-hdr">
+          <div class="meso-tag-pill">🌽 Región Destacada · Guatemala & México</div>
+          <h2>${r.ico} ${r.name}</h2>
+          <div class="reg-en">${r.en}</div>
+        </div>
+        <p class="reg-desc">${r.desc}</p>
+        <div class="milpa-box">
+          <div class="milpa-ico">🌽<br>${BEAN_SVG}<br>🎃</div>
+          <div class="milpa-txt">
+            <h3>La Milpa: Sistema Agrícola Sagrado</h3>
+            <p>La <strong>milpa</strong> es la asociación de <strong>maíz, frijol y calabaza</strong>
+            sembrados juntos. El maíz da estructura, el frijol fija nitrógeno del suelo, y la calabaza
+            mantiene la humedad. Esta trinidad alimentó a las civilizaciones Maya, Azteca y Zapoteca
+            durante milenios y es base identitaria de Guatemala y México. En Sololá, las comunidades
+            Kaqchikeles la preservan como legado vivo.</p>
+          </div>
+        </div>
+        <div class="reg-crops-grid" style="margin-bottom:1.5rem">
+          ${r.crops.map(c=>{const hd=c.id&&CDB[c.id],icon=renderIcon(c);
+            return`<div class="reg-chip${hd?' hd':''}" ${hd?`data-crop="${c.id}"`:''}
+              style="cursor:${hd?'pointer':'default'}">
+              <span class="rc-e">${icon}</span>
+              <span class="rc-n">${c.n}</span>
+              ${hd?'<span class="rc-data-icon">📊</span>':''}
+            </div>`;}).join('')}
+        </div>
+        <div class="ngrid" id="ngrid"></div>`;
+    } else {
+      sec.innerHTML=`
+        <div class="reg-hdr">
+          <div class="reg-stripe" style="background:${r.col}"></div>
+          <div class="reg-hdr-text">
+            <h2>${r.ico} ${r.name}</h2>
+            <div class="reg-en">${r.en}</div>
+          </div>
+        </div>
+        <p class="reg-desc">${r.desc}</p>
+        <div class="reg-crops-grid">
+          ${r.crops.map(c=>{const hd=c.id&&CDB[c.id],icon=renderIcon(c);
+            return`<div class="reg-chip${hd?' hd':''}" ${hd?`data-crop="${c.id}"`:''}
+              style="cursor:${hd?'pointer':'default'}">
+              <span class="rc-e">${icon}</span>
+              <span class="rc-n">${c.n}</span>
+              <span class="rc-n" style="font-weight:normal;font-size:.63rem;color:rgba(255,255,255,.38);font-style:italic"> ${c.s}</span>
+              ${hd?'<span class="rc-data-icon">📊</span>':''}
+            </div>`;}).join('')}
+        </div>`;
+    }
+
+    container.appendChild(sec);
+
+    // Bind chip events
+    sec.querySelectorAll('.reg-chip.hd').forEach(ch=>
+      ch.addEventListener('click',()=>openModal(ch.dataset.crop)));
+  });
+
+  buildMesoCards();
+}
+
+// ═══════════════════════════════════════════════════════
+// BUILD MESO NUTRITIONAL MINI-CARDS
+// ═══════════════════════════════════════════════════════
+function buildMesoCards(){
+  const grid=document.getElementById('ngrid');
+  if(!grid)return;
+  grid.innerHTML=MCARDS.map(c=>{
+    const d=CDB[c.id];
+    const icon=getCropIcon(d);
+    const bars=c.bars.map(b=>`
+      <div class="nb-row">
+        <div class="nb-lbl">${b.l}</div>
+        <div class="nb-trk">
+          <div class="nb-fill" style="width:${Math.min(100,b.v/b.m*100).toFixed(1)}%;background:${b.c}"></div>
+        </div>
+        <div class="nb-val">${b.v} ${b.u}</div>
+      </div>`).join('');
+    return`<div class="ncard" onclick="openModal('${c.id}')">
+      <div class="ncard-top">
+        <div class="ncard-ico">${icon}</div>
+        <div class="ncard-nm">
+          <h4>${d.n}</h4>
+          <div class="nsc">${d.s}</div>
+        </div>
+      </div>
+      <div class="ncard-body">
+        <div class="ncard-per">Por ${d.prep}</div>
+        ${bars}
+        <div class="nbadges">${c.badges.map(b=>`<span class="nb-badge">${b}</span>`).join('')}</div>
+        <div class="ncard-note">${d.nota.substring(0,115)}…</div>
+        <div class="click-h">📊 Clic para ficha nutricional completa</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+// EVENT LISTENERS
+// ═══════════════════════════════════════════════════════
+document.querySelectorAll('.rzone').forEach(el=>
+  el.addEventListener('click',()=>selectRegion(el.dataset.r)));
+document.querySelectorAll('.rpin').forEach(el=>
+  el.addEventListener('click',()=>selectRegion(el.dataset.r)));
+document.querySelectorAll('.rbtn').forEach(el=>
+  el.addEventListener('click',()=>selectRegion(el.dataset.r)));
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+buildSections();
+window.addEventListener('load',()=>
+  setTimeout(()=>selectRegion('mesoamerica'),500));
+
+</script>
+</body>
+</html>
+
